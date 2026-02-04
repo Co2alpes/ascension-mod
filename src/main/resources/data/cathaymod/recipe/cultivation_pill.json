@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "cathaymod:cathay_ingot"
+    },
+    "G": {
+      "item": "cathaymod:cathay_gem"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "pattern": [
+    " D ",
+    "GIG",
+    " D "
+  ],
+  "result": {
+    "count": 1,
+    "item": "cathaymod:cultivation_pill"
+  }
+}
