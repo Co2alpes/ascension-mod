@@ -1,0 +1,12 @@
+[
+  {
+    "id": "mage_base",
+    "name": "Éveil Spirituel",
+    "description": "Percevez le flux du mana.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  }
+]

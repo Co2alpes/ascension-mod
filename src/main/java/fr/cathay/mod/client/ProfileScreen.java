@@ -3,7 +3,9 @@ package fr.cathay.mod.client;
 import fr.cathay.mod.CathayMod;
 import fr.cathay.mod.ManaData;
 import fr.cathay.mod.SkillData;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +28,23 @@ public class ProfileScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        
+        int centerX = this.width / 2;
+        ManaData manaData = player.getData(CathayMod.MANA);
+
+        // Bouton pour l'arbre de race
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.cathaymod.skill_tree.race", manaData.race().getDisplayName()), button -> {
+            Minecraft.getInstance().setScreen(new SkillTreeScreen(player, SkillTreeRegistry.getRaceTree(manaData.race()), Component.translatable("gui.cathaymod.skill_tree.race", manaData.race().getDisplayName())));
+        })
+        .bounds(centerX - 90, 60, 180, 20)
+        .build());
+
+        // Bouton pour l'arbre de classe
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.cathaymod.skill_tree.class", manaData.playerClass().getDisplayName()), button -> {
+            Minecraft.getInstance().setScreen(new SkillTreeScreen(player, SkillTreeRegistry.getClassTree(manaData.playerClass()), Component.translatable("gui.cathaymod.skill_tree.class", manaData.playerClass().getDisplayName())));
+        })
+        .bounds(centerX - 90, 85, 180, 20)
+        .build());
     }
 
     @Override
@@ -46,14 +65,16 @@ public class ProfileScreen extends Screen {
         // Informations de Mana, Race et Classe
         ManaData manaData = player.getData(CathayMod.MANA);
         String tierName = manaData.getTierName();
-        String raceName = manaData.race().getDisplayName();
-        String className = manaData.playerClass().getDisplayName();
+        String raceName = manaData.race().getSerializedName(); // Utiliser serialized name pour l'ID de traduction
+        String className = manaData.playerClass().getSerializedName();
         
-        guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.race", raceName), centerX - 80, y, 0xFFD700); // Doré
-        y += 15;
-        guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.class", className), centerX - 80, y, 0xFFAA00); // Orange
-        y += 15;
+        y = 115; // Ajuster y après les boutons
+        
         guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.tier", tierName), centerX - 80, y, 0xAAAAAA);
+        y += 12;
+        guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.race", manaData.race().getDisplayName()), centerX - 80, y, 0xAAAAAA);
+        y += 12;
+        guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.class", manaData.playerClass().getDisplayName()), centerX - 80, y, 0xAAAAAA);
         y += 15;
         guiGraphics.drawString(this.font, Component.translatable("gui.cathaymod.profile.max_mana", (int)manaData.maxMana()), centerX - 80, y, 0x55FFFF);
         y += 30;

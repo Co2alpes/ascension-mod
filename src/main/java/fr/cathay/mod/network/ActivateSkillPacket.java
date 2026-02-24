@@ -109,6 +109,15 @@ public record ActivateSkillPacket(ResourceLocation effectId) implements CustomPa
                         if (effectId.equals(CathayMod.BLINK_STRIKE_EFFECT.getId())) {
                             requiredTier = "Deuxième étape";
                             requiredManaMax = 500;
+                        } else if (effectId.equals(CathayMod.MULTI_SWORD_STRIKE_EFFECT.getId())) {
+                            requiredTier = "Deuxième étape";
+                            requiredManaMax = 500;
+                        } else if (effectId.equals(CathayMod.MULTI_FIST_STRIKE_EFFECT.getId())) {
+                            requiredTier = "Deuxième étape";
+                            requiredManaMax = 500;
+                        } else if (effectId.equals(CathayMod.QI_SHOT_EFFECT.getId())) {
+                            requiredTier = "Ascendant";
+                            requiredManaMax = 5000;
                         } else if (effectId.equals(CathayMod.COMBAT_FOCUS_EFFECT.getId())) {
                             // Concentration de combat requiert la Première étape
                             requiredTier = "Première étape";
@@ -117,6 +126,14 @@ public record ActivateSkillPacket(ResourceLocation effectId) implements CustomPa
                             // Renforcement requiert la Troisième étape
                             requiredTier = "Troisième étape";
                             requiredManaMax = 100;
+                        } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
+                            // Renforcement d'épée requiert Ascendant
+                            requiredTier = "Ascendant";
+                            requiredManaMax = 5000;
+                        } else if (effectId.equals(CathayMod.FIST_REINFORCEMENT_EFFECT.getId())) {
+                            // Renforcement des poings requiert Ascendant
+                            requiredTier = "Ascendant";
+                            requiredManaMax = 5000;
                         } else {
                             // Force et Vitesse requièrent la Troisième étape
                             requiredTier = "Troisième étape";
@@ -132,6 +149,26 @@ public record ActivateSkillPacket(ResourceLocation effectId) implements CustomPa
                         if (effectId.equals(CathayMod.BLINK_STRIKE_EFFECT.getId())) {
                             if (manaData.race() != ManaData.Race.DRAGON) {
                                 player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_race", ManaData.Race.DRAGON.getDisplayName()), true);
+                                return;
+                            }
+                        } else if (effectId.equals(CathayMod.MULTI_FIST_STRIKE_EFFECT.getId())) {
+                            if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                return;
+                            }
+                        } else if (effectId.equals(CathayMod.QI_SHOT_EFFECT.getId())) {
+                            if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                return;
+                            }
+                        } else if (effectId.equals(CathayMod.FIST_REINFORCEMENT_EFFECT.getId())) {
+                            if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                return;
+                            }
+                        } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
+                            if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
                                 return;
                             }
                         } else if (effectId.equals(CathayMod.COMBAT_FOCUS_EFFECT.getId())) {

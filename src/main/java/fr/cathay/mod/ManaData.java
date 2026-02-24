@@ -37,9 +37,9 @@ public record ManaData(float mana, float maxMana, Race race, PlayerClass playerC
 
     public enum PlayerClass implements StringRepresentable {
         NONE("aucun"),
-        MARTIAL_ARTIST("artiste martial"),
+        MARTIAL_ARTIST("artiste_martial"),
         MAGE("mage"),
-        SWORDSMAN("épéiste"),
+        SWORDSMAN("epeiste"),
         EXORCIST("exorciste");
 
         public static final Codec<PlayerClass> CODEC = StringRepresentable.fromEnum(PlayerClass::values);

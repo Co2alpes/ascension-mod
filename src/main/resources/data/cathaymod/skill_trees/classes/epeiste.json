@@ -1,0 +1,22 @@
+[
+  {
+    "id": "swordsman_base",
+    "name": "Voie de l'Épée",
+    "description": "Maîtrise fondamentale des lames.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "swordsman_sharpness",
+    "name": "Lame Tranchante",
+    "description": "Augmente les dégâts à l'épée.",
+    "x": 0,
+    "y": -40,
+    "parents": ["swordsman_base"],
+    "manaRequirement": 50,
+    "expCost": 5
+  }
+]

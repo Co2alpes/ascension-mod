@@ -1,0 +1,72 @@
+[
+  {
+    "id": "martial_artist_base",
+    "name": "Art Martial",
+    "description": "La force vient de l'intérieur.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "martial_artist_strength",
+    "name": "Force Intérieure",
+    "description": "Augmente les dégâts physiques.",
+    "x": 0,
+    "y": -40,
+    "parents": ["martial_artist_base"],
+    "manaRequirement": 50,
+    "expCost": 5
+  },
+  {
+    "id": "cathaymod:multi_sword_strike",
+    "name": "Coup Multiple d'Épée",
+    "description": "Déchaîne une série de 6 coups rapides devant vous.",
+    "x": 40,
+    "y": -40,
+    "parents": ["martial_artist_base"],
+    "manaRequirement": 500,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:multi_fist_strike",
+    "name": "Coup Multiple de Poings",
+    "description": "Déchaîne une série de 6 coups rapides avec vos poings.",
+    "x": -40,
+    "y": -40,
+    "parents": ["martial_artist_base"],
+    "manaRequirement": 500,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:qi_shot",
+    "name": "Tir de Qi",
+    "description": "Projette une sphère de Qi guidée vers l'ennemi le plus proche.",
+    "x": 0,
+    "y": -80,
+    "parents": ["martial_artist_strength"],
+    "manaRequirement": 5000,
+    "expCost": 30
+  },
+  {
+    "id": "cathaymod:sword_reinforcement",
+    "name": "Renforcement de l'épée",
+    "description": "Infuse votre épée d'énergie spirituelle, augmentant ses dégâts.",
+    "x": 40,
+    "y": -80,
+    "parents": ["cathaymod:multi_sword_strike"],
+    "manaRequirement": 5000,
+    "expCost": 30
+  },
+  {
+    "id": "cathaymod:fist_reinforcement",
+    "name": "Renforcement des poings",
+    "description": "Infuse vos poings d'énergie spirituelle, augmentant leurs dégâts.",
+    "x": -40,
+    "y": -80,
+    "parents": ["cathaymod:multi_fist_strike"],
+    "manaRequirement": 5000,
+    "expCost": 30
+  }
+]

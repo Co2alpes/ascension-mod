@@ -111,6 +111,23 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                             if (effectId.equals(CathayMod.BLINK_STRIKE_EFFECT.getId())) {
                                 requiredTier = "Deuxième étape";
                                 requiredManaMax = 500;
+                            } else if (effectId.equals(CathayMod.MULTI_SWORD_STRIKE_EFFECT.getId())) {
+                                requiredTier = "Deuxième étape";
+                                requiredManaMax = 500;
+                            } else if (effectId.equals(CathayMod.MULTI_FIST_STRIKE_EFFECT.getId())) {
+                                requiredTier = "Deuxième étape";
+                                requiredManaMax = 500;
+                            } else if (effectId.equals(CathayMod.QI_SHOT_EFFECT.getId())) {
+                                requiredTier = "Ascendant";
+                                requiredManaMax = 5000;
+                            } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
+                                // Renforcement d'épée requiert Ascendant
+                                requiredTier = "Ascendant";
+                                requiredManaMax = 5000;
+                            } else if (effectId.equals(CathayMod.FIST_REINFORCEMENT_EFFECT.getId())) {
+                                // Renforcement des poings requiert Ascendant
+                                requiredTier = "Ascendant";
+                                requiredManaMax = 5000;
                             } else if (effectId.equals(CathayMod.COMBAT_FOCUS_EFFECT.getId())) {
                                 // Concentration de combat requiert la Première étape
                                 requiredTier = "Première étape";
@@ -136,6 +153,43 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_race", ManaData.Race.DRAGON.getDisplayName()), true);
                                     return;
                                 }
+                            } else if (effectId.equals(CathayMod.MULTI_SWORD_STRIKE_EFFECT.getId())) {
+                                if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                    player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                    return;
+                                }
+                                if (!(player.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem)) {
+                                    player.displayClientMessage(Component.literal("Vous devez tenir une épée !"), true);
+                                    return;
+                                }
+                            } else if (effectId.equals(CathayMod.MULTI_FIST_STRIKE_EFFECT.getId())) {
+                                if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                    player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                    return;
+                                }
+                                if (!player.getMainHandItem().isEmpty()) {
+                                    player.displayClientMessage(Component.literal("Vos mains doivent être vides !"), true);
+                                    return;
+                                }
+                            } else if (effectId.equals(CathayMod.QI_SHOT_EFFECT.getId())) {
+                                if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                    player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                    return;
+                                }
+                            } else if (effectId.equals(CathayMod.FIST_REINFORCEMENT_EFFECT.getId())) {
+                                if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                    player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                    return;
+                                }
+                                if (!player.getMainHandItem().isEmpty()) {
+                                    player.displayClientMessage(Component.literal("Vos mains doivent être vides !"), true);
+                                    return;
+                                }
+                            } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
+                                if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
+                                    player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
+                                    return;
+                                }
                             } else if (effectId.equals(CathayMod.COMBAT_FOCUS_EFFECT.getId())) {
                                 if (manaData.playerClass() != ManaData.PlayerClass.MARTIAL_ARTIST) {
                                     player.displayClientMessage(Component.translatable("message.cathaymod.insufficient_class", ManaData.PlayerClass.MARTIAL_ARTIST.getDisplayName()), true);
@@ -147,6 +201,40 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                             boolean success = true;
                             if (effectId.equals(CathayMod.BLINK_STRIKE_EFFECT.getId())) {
                                 success = performBlinkStrike(player);
+                            } else if (effectId.equals(CathayMod.MULTI_SWORD_STRIKE_EFFECT.getId())) {
+                                success = true;
+                                player.addEffect(new MobEffectInstance(CathayMod.MULTI_SWORD_STRIKE_EFFECT, 30, 0, false, false, true));
+                                // On lance les 6 coups (par exemple toutes les 5 ticks -> 30 ticks total)
+                                SkillData newSkillData = skillData.startMultiStrike(30);
+                                player.setData(CathayMod.SKILLS, newSkillData);
+                                skillData = newSkillData; // Mettre à jour pour la suite (cooldown etc)
+                            } else if (effectId.equals(CathayMod.MULTI_FIST_STRIKE_EFFECT.getId())) {
+                                success = true;
+                                player.addEffect(new MobEffectInstance(CathayMod.MULTI_FIST_STRIKE_EFFECT, 30, 0, false, false, true));
+                                // On lance les 6 coups
+                                SkillData newSkillData = skillData.startMultiFistStrike(30);
+                                player.setData(CathayMod.SKILLS, newSkillData);
+                                skillData = newSkillData;
+                            } else if (effectId.equals(CathayMod.QI_SHOT_EFFECT.getId())) {
+                                success = true;
+                                if (!player.level().isClientSide) {
+                                    fr.cathay.mod.entity.QiShotEntity qiShot = new fr.cathay.mod.entity.QiShotEntity(player.level(), player);
+                                    Vec3 look = player.getLookAngle();
+                                    qiShot.setDeltaMovement(look.scale(1.0));
+                                    player.level().addFreshEntity(qiShot);
+                                }
+                            } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
+                                success = true;
+                                player.addEffect(new MobEffectInstance(CathayMod.SWORD_REINFORCEMENT_EFFECT, 300, 0, false, false, true));
+                                SkillData newSkillData = skillData.startSwordReinforcement(300);
+                                player.setData(CathayMod.SKILLS, newSkillData);
+                                skillData = newSkillData;
+                            } else if (effectId.equals(CathayMod.FIST_REINFORCEMENT_EFFECT.getId())) {
+                                success = true;
+                                player.addEffect(new MobEffectInstance(CathayMod.FIST_REINFORCEMENT_EFFECT, 300, 0, false, false, true));
+                                SkillData newSkillData = skillData.startFistReinforcement(300);
+                                player.setData(CathayMod.SKILLS, newSkillData);
+                                skillData = newSkillData;
                             } else {
                                 // Activer l'effet standard (10 secondes = 200 ticks)
                                 player.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), 200, 0, false, false, true));

@@ -15,13 +15,46 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 @EventBusSubscriber(modid = CathayMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class ManaEventHandler {
 
     @SubscribeEvent
+    public static void onItemToss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
+        net.minecraft.world.entity.player.Player player = event.getPlayer();
+        SkillData skillData = player.getData(CathayMod.SKILLS);
+        if (skillData.swordReinforcementTicks() > 0) {
+            net.minecraft.world.entity.item.ItemEntity itemEntity = event.getEntity();
+            if (itemEntity.getItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+                net.minecraft.world.item.ItemStack stack = itemEntity.getItem();
+                net.minecraft.nbt.CompoundTag tag = stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+                tag.putBoolean("Reinforced", true);
+                stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity itemEntity) {
+            if (!itemEntity.level().isClientSide() && itemEntity.level() instanceof ServerLevel serverLevel) {
+                if (itemEntity.getItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+                    // Vérifier si l'épée appartient à un joueur sous effet de renforcement
+                    // C'est difficile sans attachement sur l'ItemEntity.
+                    // Pour simplifier selon la demande "si on lache l'épée, les particules suivent celle-ci",
+                    // On peut vérifier si l'item a un tag spécial ajouté lors du drop par un joueur renforcé.
+                    if (itemEntity.getItem().getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag().contains("Reinforced")) {
+                        if (itemEntity.level().getGameTime() % 5 == 0) {
+                            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                                    itemEntity.getX(), itemEntity.getY() + 0.2, itemEntity.getZ(),
+                                    3, 0.1, 0.1, 0.1, 0.02);
+                        }
+                    }
+                }
+            }
+        }
         if (event.getEntity() instanceof LivingEntity entity) {
             if (!entity.level().isClientSide() && entity.level() instanceof ServerLevel serverLevel) {
                 MobEffectInstance effect = entity.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
@@ -100,6 +133,84 @@ public class ManaEventHandler {
                         player.displayClientMessage(Component.literal("§cPlus assez de mana pour l'Épée Volante !"), true);
                         skillData = newSkillData;
                     }
+                }
+            }
+
+            // Gérer les effets de l'arbre de compétences
+            SkillTreeData treeData = player.getData(CathayMod.SKILL_TREE);
+            
+            // Renforcement d'épée (Ascendant)
+            if (skillData.swordReinforcementTicks() > 0) {
+                // Effet visuel des particules bleues autour de l'épée tenue
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    net.minecraft.world.item.ItemStack stack = player.getMainHandItem();
+                    if (stack.getItem() instanceof net.minecraft.world.item.SwordItem) {
+                        // Particules autour de l'épée en main
+                        // On calcule une position décalée par rapport au regard du joueur pour simuler la position de l'épée
+                        Vec3 look = player.getLookAngle();
+                        Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
+                        if (side.lengthSqr() < 0.01) side = new Vec3(1, 0, 0); // Cas où on regarde vers le haut/bas
+                        
+                        // Décalage vers la droite (main droite par défaut) et un peu vers l'avant
+                        Vec3 handPos = player.getEyePosition().add(look.scale(0.5)).add(side.scale(0.35));
+
+                        for (int i = 0; i < 2; i++) {
+                            double px = handPos.x + (player.level().random.nextDouble() - 0.5) * 0.2;
+                            double py = handPos.y - 0.3 + (player.level().random.nextDouble() - 0.5) * 0.2;
+                            double pz = handPos.z + (player.level().random.nextDouble() - 0.5) * 0.2;
+                            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, px, py, pz, 1, 0.02, 0.02, 0.02, 0.01);
+                        }
+                    }
+                }
+                
+                // Augmentation des dégâts d'épée
+                if (player.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 5, 1, false, false, false));
+                }
+            }
+            
+            // Renforcement des poings (Ascendant)
+            if (skillData.fistReinforcementTicks() > 0) {
+                // Effet visuel des particules bleues autour des deux mains
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    if (player.getMainHandItem().isEmpty()) {
+                        Vec3 look = player.getLookAngle();
+                        Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
+                        if (side.lengthSqr() < 0.01) side = new Vec3(1, 0, 0);
+
+                        // Main droite
+                        Vec3 rightHandPos = player.getEyePosition().add(look.scale(0.5)).add(side.scale(0.35));
+                        // Main gauche
+                        Vec3 leftHandPos = player.getEyePosition().add(look.scale(0.5)).add(side.scale(-0.35));
+
+                        for (Vec3 handPos : new Vec3[]{rightHandPos, leftHandPos}) {
+                            for (int i = 0; i < 2; i++) {
+                                double px = handPos.x + (player.level().random.nextDouble() - 0.5) * 0.2;
+                                double py = handPos.y - 0.3 + (player.level().random.nextDouble() - 0.5) * 0.2;
+                                double pz = handPos.z + (player.level().random.nextDouble() - 0.5) * 0.2;
+                                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, px, py, pz, 1, 0.02, 0.02, 0.02, 0.01);
+                            }
+                        }
+                    }
+                }
+
+                // Augmentation des dégâts des poings
+                if (player.getMainHandItem().isEmpty()) {
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 5, 1, false, false, false));
+                }
+            }
+
+            if (treeData.isUnlocked("human_vitality")) {
+                if (gameTime % 100 == 0) { // Toutes le 5 secondes
+                    player.heal(1.0f);
+                }
+            }
+            if (treeData.isUnlocked("dragon_scales")) {
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 5, 0, false, false, true));
+            }
+            if (treeData.isUnlocked("swordsman_sharpness")) {
+                if (player.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 5, 0, false, false, true));
                 }
             }
 
@@ -223,7 +334,87 @@ public class ManaEventHandler {
                 }
             }
 
-            if (!skillData.cooldowns().isEmpty() || skillData.comboTicks() > 0 || skillData.plumBlossomTicks() > 0) {
+            // Traitement du Coup Multiple d'Épée
+            if (skillData.multiStrikeTicks() > 0) {
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    // Toutes les 5 ticks, on effectue un coup (6 coups au total sur 30 ticks)
+                    if (skillData.multiStrikeTicks() % 5 == 0) {
+                        float damage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                        double range = 5.0;
+                        double coneAngle = 60.0; // Angle total du cône en degrés
+                        
+                        Vec3 look = player.getLookAngle();
+                        AABB searchArea = player.getBoundingBox().inflate(range);
+                        List<LivingEntity> targets = player.level().getEntitiesOfClass(LivingEntity.class, searchArea,
+                                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player));
+
+                        for (LivingEntity target : targets) {
+                            Vec3 toTarget = target.position().subtract(player.position()).normalize();
+                            double angle = Math.acos(look.dot(toTarget)) * (180.0 / Math.PI);
+                            
+                            if (angle <= coneAngle / 2.0 && player.distanceTo(target) <= range) {
+                                target.hurt(player.damageSources().playerAttack(player), damage);
+                                
+                                // Effet visuel sur la cible
+                                serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                                        target.getX(), target.getY() + target.getBbHeight() / 2.0, target.getZ(),
+                                        1, 0.1, 0.1, 0.1, 0.0);
+                            }
+                        }
+                        
+                        // Effet visuel du coup en cône
+                        for (int i = 0; i < 10; i++) {
+                            double angleOff = (player.level().random.nextDouble() - 0.5) * coneAngle * (Math.PI / 180.0);
+                            Vec3 particleDir = look.yRot((float) angleOff);
+                            double dist = 1.0 + player.level().random.nextDouble() * (range - 1.0);
+                            Vec3 pPos = player.getEyePosition().add(particleDir.scale(dist));
+                            serverLevel.sendParticles(ParticleTypes.CRIT, pPos.x, pPos.y, pPos.z, 1, 0.1, 0.1, 0.1, 0.1);
+                        }
+                    }
+                }
+            }
+
+            // Traitement du Coup Multiple de Poings
+            if (skillData.multiFistStrikeTicks() > 0) {
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    // Toutes les 5 ticks, on effectue un coup (6 coups au total sur 30 ticks)
+                    if (skillData.multiFistStrikeTicks() % 5 == 0) {
+                        float damage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                        double range = 4.0; // Un peu moins de portée que l'épée
+                        double coneAngle = 90.0; // Plus large mais plus court
+                        
+                        Vec3 look = player.getLookAngle();
+                        AABB searchArea = player.getBoundingBox().inflate(range);
+                        List<LivingEntity> targets = player.level().getEntitiesOfClass(LivingEntity.class, searchArea,
+                                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player));
+
+                        for (LivingEntity target : targets) {
+                            Vec3 toTarget = target.position().subtract(player.position()).normalize();
+                            double angle = Math.acos(look.dot(toTarget)) * (180.0 / Math.PI);
+                            
+                            if (angle <= coneAngle / 2.0 && player.distanceTo(target) <= range) {
+                                target.hurt(player.damageSources().playerAttack(player), damage);
+                                
+                                // Effet visuel sur la cible (critiques de poing)
+                                serverLevel.sendParticles(ParticleTypes.CRIT,
+                                        target.getX(), target.getY() + target.getBbHeight() / 2.0, target.getZ(),
+                                        3, 0.1, 0.1, 0.1, 0.1);
+                            }
+                        }
+                        
+                        // Effet visuel du coup (particules de fumée/nuage pour simuler les poings rapides)
+                        for (int i = 0; i < 5; i++) {
+                            double angleOff = (player.level().random.nextDouble() - 0.5) * coneAngle * (Math.PI / 180.0);
+                            Vec3 particleDir = look.yRot((float) angleOff);
+                            double dist = 1.0 + player.level().random.nextDouble() * (range - 1.0);
+                            Vec3 pPos = player.getEyePosition().add(particleDir.scale(dist));
+                            serverLevel.sendParticles(ParticleTypes.CLOUD, pPos.x, pPos.y, pPos.z, 1, 0.05, 0.05, 0.05, 0.05);
+                        }
+                    }
+                }
+            }
+
+            if (!skillData.cooldowns().isEmpty() || skillData.comboTicks() > 0 || skillData.plumBlossomTicks() > 0 || skillData.multiStrikeTicks() > 0 || skillData.multiFistStrikeTicks() > 0) {
                 SkillData newSkillData = skillData.tickCooldowns();
                 if (newSkillData != skillData) {
                     player.setData(CathayMod.SKILLS, newSkillData);

@@ -87,9 +87,14 @@ public class CathayMod {
     public static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MODID);
 
     public static final DeferredHolder<MobEffect, MobEffect> BLINK_STRIKE_EFFECT = MOB_EFFECTS.register("blink_strike", BlinkStrikeEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> MULTI_SWORD_STRIKE_EFFECT = MOB_EFFECTS.register("multi_sword_strike", fr.cathay.mod.effect.MultiSwordStrikeEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> MULTI_FIST_STRIKE_EFFECT = MOB_EFFECTS.register("multi_fist_strike", fr.cathay.mod.effect.MultiFistStrikeEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> REINFORCEMENT_EFFECT = MOB_EFFECTS.register("reinforcement", ReinforcementEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> COMBAT_FOCUS_EFFECT = MOB_EFFECTS.register("combat_focus", fr.cathay.mod.effect.CombatFocusEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> FLYING_SWORD_EFFECT = MOB_EFFECTS.register("flying_sword", fr.cathay.mod.effect.FlyingSwordEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> QI_SHOT_EFFECT = MOB_EFFECTS.register("qi_shot", fr.cathay.mod.effect.QiShotEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> SWORD_REINFORCEMENT_EFFECT = MOB_EFFECTS.register("sword_reinforcement", fr.cathay.mod.effect.SwordReinforcementEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> FIST_REINFORCEMENT_EFFECT = MOB_EFFECTS.register("fist_reinforcement", fr.cathay.mod.effect.FistReinforcementEffect::new);
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
 
@@ -108,9 +113,17 @@ public class CathayMod {
             "mana", () -> AttachmentType.builder(() -> ManaData.DEFAULT).serialize(ManaData.CODEC).copyOnDeath().build()
     );
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<SkillTreeData>> SKILL_TREE = ATTACHMENT_TYPES.register(
+            "skill_tree", () -> AttachmentType.builder(() -> SkillTreeData.DEFAULT).serialize(SkillTreeData.CODEC).copyOnDeath().build()
+    );
+
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.FlyingSwordEntity>> FLYING_SWORD_ENTITY = ENTITY_TYPES.register("flying_sword",
             () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.FlyingSwordEntity>of(fr.cathay.mod.entity.FlyingSwordEntity::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(10).build("flying_sword"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.QiShotEntity>> QI_SHOT_ENTITY = ENTITY_TYPES.register("qi_shot",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.QiShotEntity>of(fr.cathay.mod.entity.QiShotEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).build("qi_shot"));
 
     public static final KeyMapping SKILL_MENU_KEY = new KeyMapping(
             "key.cathaymod.skill_menu",
@@ -189,6 +202,16 @@ public class CathayMod {
             () -> new SkillBookItem(MobEffects.MOVEMENT_SPEED, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<SkillBookItem> BLINK_STRIKE_SKILL_BOOK = ITEMS.register("blink_strike_skill_book",
             () -> new SkillBookItem(BLINK_STRIKE_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> MULTI_SWORD_STRIKE_SKILL_BOOK = ITEMS.register("multi_sword_strike_skill_book",
+            () -> new SkillBookItem(MULTI_SWORD_STRIKE_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> MULTI_FIST_STRIKE_SKILL_BOOK = ITEMS.register("multi_fist_strike_skill_book",
+            () -> new SkillBookItem(MULTI_FIST_STRIKE_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> QI_SHOT_SKILL_BOOK = ITEMS.register("qi_shot_skill_book",
+            () -> new SkillBookItem(QI_SHOT_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> SWORD_REINFORCEMENT_SKILL_BOOK = ITEMS.register("sword_reinforcement_skill_book",
+            () -> new SkillBookItem(SWORD_REINFORCEMENT_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> FIST_REINFORCEMENT_SKILL_BOOK = ITEMS.register("fist_reinforcement_skill_book",
+            () -> new SkillBookItem(FIST_REINFORCEMENT_EFFECT, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<SkillBookItem> REINFORCEMENT_SKILL_BOOK = ITEMS.register("reinforcement_skill_book",
             () -> new SkillBookItem(REINFORCEMENT_EFFECT, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<SkillBookItem> COMBAT_FOCUS_SKILL_BOOK = ITEMS.register("combat_focus_skill_book",
@@ -224,6 +247,11 @@ public class CathayMod {
                 output.accept(STRENGTH_SKILL_BOOK.get());
                 output.accept(SPEED_SKILL_BOOK.get());
                 output.accept(BLINK_STRIKE_SKILL_BOOK.get());
+                output.accept(MULTI_SWORD_STRIKE_SKILL_BOOK.get());
+                output.accept(MULTI_FIST_STRIKE_SKILL_BOOK.get());
+                output.accept(QI_SHOT_SKILL_BOOK.get());
+                output.accept(SWORD_REINFORCEMENT_SKILL_BOOK.get());
+                output.accept(FIST_REINFORCEMENT_SKILL_BOOK.get());
                 output.accept(REINFORCEMENT_SKILL_BOOK.get());
                 output.accept(COMBAT_FOCUS_SKILL_BOOK.get());
                 output.accept(FLYING_SWORD_SKILL_BOOK.get());
@@ -277,19 +305,15 @@ public class CathayMod {
         registrar.playToServer(fr.cathay.mod.network.MeditationPacket.TYPE, fr.cathay.mod.network.MeditationPacket.STREAM_CODEC, fr.cathay.mod.network.MeditationPacket::handle);
         registrar.playToClient(SyncSkillsPacket.TYPE, SyncSkillsPacket.STREAM_CODEC, SyncSkillsPacket::handle);
         registrar.playToClient(SyncManaPacket.TYPE, SyncManaPacket.STREAM_CODEC, SyncManaPacket::handle);
+        
+        // Nouveaux paquets pour l'arbre de compétences
+        registrar.playToClient(fr.cathay.mod.network.SyncSkillTreePacket.TYPE, fr.cathay.mod.network.SyncSkillTreePacket.STREAM_CODEC, fr.cathay.mod.network.SyncSkillTreePacket::handle);
+        registrar.playToServer(fr.cathay.mod.network.UnlockSkillNodePacket.TYPE, fr.cathay.mod.network.UnlockSkillNodePacket.STREAM_CODEC, fr.cathay.mod.network.UnlockSkillNodePacket::handle);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         // Some common setup code
         LOGGER.info("HELLO FROM COMMON SETUP");
-
-        if (Config.LOG_DIRT_BLOCK.getAsBoolean()) {
-            LOGGER.info("DIRT BLOCK >> {}", BuiltInRegistries.BLOCK.getKey(Blocks.DIRT));
-        }
-
-        LOGGER.info("{}{}", Config.MAGIC_NUMBER_INTRODUCTION.get(), Config.MAGIC_NUMBER.getAsInt());
-
-        Config.ITEM_STRINGS.get().forEach((item) -> LOGGER.info("ITEM >> {}", item));
     }
 
     // Add the example block item to the building blocks tab
@@ -321,6 +345,7 @@ public class CathayMod {
             SkillData skills = serverPlayer.getData(SKILLS);
             PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(skills));
             PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(serverPlayer.getData(MANA)));
+            PacketDistributor.sendToPlayer(serverPlayer, new fr.cathay.mod.network.SyncSkillTreePacket(serverPlayer.getData(SKILL_TREE)));
         }
     }
 
@@ -330,6 +355,7 @@ public class CathayMod {
             SkillData skills = serverPlayer.getData(SKILLS);
             PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(skills));
             PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(serverPlayer.getData(MANA)));
+            PacketDistributor.sendToPlayer(serverPlayer, new fr.cathay.mod.network.SyncSkillTreePacket(serverPlayer.getData(SKILL_TREE)));
         }
     }
 
@@ -339,6 +365,7 @@ public class CathayMod {
             SkillData skills = serverPlayer.getData(SKILLS);
             PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(skills));
             PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(serverPlayer.getData(MANA)));
+            PacketDistributor.sendToPlayer(serverPlayer, new fr.cathay.mod.network.SyncSkillTreePacket(serverPlayer.getData(SKILL_TREE)));
         }
     }
 
@@ -351,9 +378,18 @@ public class CathayMod {
 
     // You can use SubscribeEvent and let the Event Bus discover methods to call
     @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {
-        // Do something when the server starts
-        LOGGER.info("HELLO from server starting");
+    public void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        event.addListener(new net.minecraft.server.packs.resources.SimplePreparableReloadListener<Void>() {
+            @Override
+            protected Void prepare(net.minecraft.server.packs.resources.ResourceManager resourceManager, net.minecraft.util.profiling.ProfilerFiller profiler) {
+                fr.cathay.mod.client.SkillTreeRegistry.loadTreesServer(resourceManager);
+                return null;
+            }
+
+            @Override
+            protected void apply(Void object, net.minecraft.server.packs.resources.ResourceManager resourceManager, net.minecraft.util.profiling.ProfilerFiller profiler) {
+            }
+        });
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
@@ -369,6 +405,7 @@ public class CathayMod {
         @SubscribeEvent
         static void registerEntityRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(FLYING_SWORD_ENTITY.get(), fr.cathay.mod.client.renderer.FlyingSwordRenderer::new);
+            event.registerEntityRenderer(QI_SHOT_ENTITY.get(), fr.cathay.mod.client.renderer.QiShotRenderer::new);
         }
 
         @SubscribeEvent

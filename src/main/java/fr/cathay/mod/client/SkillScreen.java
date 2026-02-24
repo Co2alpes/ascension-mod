@@ -103,6 +103,12 @@ public class SkillScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        // Supprime le flou par défaut de 1.21 en dessinant un fond plat
+        guiGraphics.fill(0, 0, this.width, this.height, 0xBB000000);
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
