@@ -2,7 +2,7 @@ package fr.cathay.mod.network;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.SkillTreeData;
+import fr.cathay.mod.attachment.SkillTreeData;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

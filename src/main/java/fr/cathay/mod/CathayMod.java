@@ -18,7 +18,13 @@ import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import org.lwjgl.glfw.GLFW;
-import fr.cathay.mod.client.SkillScreen;
+import fr.cathay.mod.client.screen.ProfileScreen;
+import fr.cathay.mod.registry.SkillTreeRegistry;
+import fr.cathay.mod.client.screen.SkillTreeScreen;
+import fr.cathay.mod.client.screen.SkillScreen;
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
+import fr.cathay.mod.attachment.SkillTreeData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.SwordItem;
@@ -382,7 +388,7 @@ public class CathayMod {
         event.addListener(new net.minecraft.server.packs.resources.SimplePreparableReloadListener<Void>() {
             @Override
             protected Void prepare(net.minecraft.server.packs.resources.ResourceManager resourceManager, net.minecraft.util.profiling.ProfilerFiller profiler) {
-                fr.cathay.mod.client.SkillTreeRegistry.loadTreesServer(resourceManager);
+                SkillTreeRegistry.loadTreesServer(resourceManager);
                 return null;
             }
 
@@ -426,7 +432,7 @@ public class CathayMod {
                 Minecraft.getInstance().setScreen(new SkillScreen(Minecraft.getInstance().player));
             }
             if (PROFILE_MENU_KEY.consumeClick()) {
-                Minecraft.getInstance().setScreen(new fr.cathay.mod.client.ProfileScreen(Minecraft.getInstance().player));
+                Minecraft.getInstance().setScreen(new ProfileScreen(Minecraft.getInstance().player));
             }
             if (SKILL_SLOT_1.consumeClick()) {
                 PacketDistributor.sendToServer(new UseBoundSkillPacket(1));

@@ -1,8 +1,8 @@
-package fr.cathay.mod.client;
+package fr.cathay.mod.client.screen;
 
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.ManaData;
-import fr.cathay.mod.SkillData;
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;

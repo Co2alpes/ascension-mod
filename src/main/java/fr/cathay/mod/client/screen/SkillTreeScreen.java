@@ -1,7 +1,8 @@
-package fr.cathay.mod.client;
+package fr.cathay.mod.client.screen;
 
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.SkillTreeData;
+import fr.cathay.mod.attachment.SkillTreeData;
+import fr.cathay.mod.client.SkillNode;
 import fr.cathay.mod.network.UnlockSkillNodePacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -28,7 +29,7 @@ public class SkillTreeScreen extends Screen {
     protected void init() {
         super.init();
         
-        SkillTreeData treeData = player.getData(CathayMod.SKILL_TREE);
+        fr.cathay.mod.attachment.SkillTreeData treeData = player.getData(CathayMod.SKILL_TREE);
         int centerX = this.width / 2;
         int centerY = this.height / 2;
 
@@ -83,9 +84,9 @@ public class SkillTreeScreen extends Screen {
 
         guiGraphics.drawCenteredString(this.font, this.treeTitle, this.width / 2, 20, 0xFFFFFF);
         
-        // Dessiner les connexions entre les nœuds
-        SkillTreeData treeData = player.getData(CathayMod.SKILL_TREE);
+        fr.cathay.mod.attachment.SkillTreeData treeData = player.getData(CathayMod.SKILL_TREE);
         
+        // Dessiner les connexions entre les nœuds
         for (SkillNode node : nodes) {
             for (String parentId : node.parents()) {
                 SkillNode parent = findNode(parentId);

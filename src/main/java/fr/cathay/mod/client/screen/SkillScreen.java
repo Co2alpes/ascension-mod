@@ -1,9 +1,8 @@
-package fr.cathay.mod.client;
+package fr.cathay.mod.client.screen;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.gui.components.Button;
 import fr.cathay.mod.network.ActivateSkillPacket;
@@ -11,7 +10,8 @@ import fr.cathay.mod.network.BindSkillPacket;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.SkillData;
+import fr.cathay.mod.attachment.SkillData;
+import fr.cathay.mod.attachment.ManaData;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +32,7 @@ public class SkillScreen extends Screen {
     protected void init() {
         super.init();
         
-        SkillData skillData = player.getData(CathayMod.SKILLS);
+        fr.cathay.mod.attachment.SkillData skillData = player.getData(CathayMod.SKILLS);
         List<ResourceLocation> learnedSkills = skillData.learnedSkills();
 
         int yOffset = 50;
@@ -93,9 +93,9 @@ public class SkillScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
 
         // Si pas de compétences apprises, on affiche le message
-        SkillData skillData = player.getData(CathayMod.SKILLS);
+        fr.cathay.mod.attachment.SkillData skillData2 = player.getData(CathayMod.SKILLS);
         
-        if (skillData.learnedSkills().isEmpty()) {
+        if (skillData2.learnedSkills().isEmpty()) {
             guiGraphics.drawCenteredString(this.font, Component.translatable("gui.cathaymod.no_skills"), this.width / 2, 50, 0xAAAAAA);
         }
 

@@ -1,7 +1,8 @@
-package fr.cathay.mod.client;
+package fr.cathay.mod.registry;
 
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.ManaData;
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.client.SkillNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;

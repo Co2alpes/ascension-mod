@@ -1,4 +1,4 @@
-package fr.cathay.mod;
+package fr.cathay.mod.attachment;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

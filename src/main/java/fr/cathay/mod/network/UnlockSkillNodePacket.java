@@ -1,10 +1,10 @@
 package fr.cathay.mod.network;
 
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.SkillTreeData;
-import fr.cathay.mod.ManaData;
+import fr.cathay.mod.attachment.SkillTreeData;
+import fr.cathay.mod.attachment.ManaData;
 import fr.cathay.mod.client.SkillNode;
-import fr.cathay.mod.client.SkillTreeRegistry;
+import fr.cathay.mod.registry.SkillTreeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
