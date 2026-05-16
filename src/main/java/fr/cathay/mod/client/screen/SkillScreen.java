@@ -15,6 +15,8 @@ import fr.cathay.mod.attachment.ManaData;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.resources.ResourceLocation;
+import fr.cathay.mod.registry.SkillTreeRegistry;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -28,29 +30,66 @@ public class SkillScreen extends Screen {
         this.player = player;
     }
 
+    private int currentY;
+
     @Override
     protected void init() {
         super.init();
         
-        fr.cathay.mod.attachment.SkillData skillData = player.getData(CathayMod.SKILLS);
+        SkillData skillData = player.getData(CathayMod.SKILLS);
+        ManaData manaData = player.getData(CathayMod.MANA);
         List<ResourceLocation> learnedSkills = skillData.learnedSkills();
 
-        int yOffset = 50;
-        for (ResourceLocation effectId : learnedSkills) {
-            Optional<Holder.Reference<MobEffect>> effectOptional = BuiltInRegistries.MOB_EFFECT.getHolder(effectId);
-            if (effectOptional.isEmpty()) {
-                // Si l'effet n'est pas trouvé par son ResourceLocation directement (cas des effets du mod),
-                // on essaie de le chercher manuellement ou via le registre.
-                MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
-                if (effect == null) continue;
-                
-                addSkillButtons(effect, effectId, yOffset);
+        if (learnedSkills.isEmpty()) return;
+
+        List<ResourceLocation> raceSkillsIds = SkillTreeRegistry.getRaceSkillIds(manaData.race());
+        List<ResourceLocation> classSkillsIds = SkillTreeRegistry.getClassSkillIds(manaData.playerClass());
+
+        List<ResourceLocation> raceLearned = new ArrayList<>();
+        List<ResourceLocation> classLearned = new ArrayList<>();
+        List<ResourceLocation> generalLearned = new ArrayList<>();
+
+        for (ResourceLocation id : learnedSkills) {
+            if (raceSkillsIds.contains(id)) {
+                raceLearned.add(id);
+            } else if (classSkillsIds.contains(id)) {
+                classLearned.add(id);
             } else {
-                MobEffect effect = effectOptional.get().value();
-                addSkillButtons(effect, effectId, yOffset);
+                generalLearned.add(id);
             }
-            yOffset += 25;
         }
+
+        this.currentY = 45;
+        
+        addCategorySection("gui.cathaymod.skills_category_race", raceLearned);
+        addCategorySection("gui.cathaymod.skills_category_class", classLearned);
+        addCategorySection("gui.cathaymod.skills_category_general", generalLearned);
+    }
+
+    private void addCategorySection(String titleKey, List<ResourceLocation> skills) {
+        if (skills.isEmpty()) return;
+
+        // On ne peut pas ajouter de texte statique comme widget facilement ici pour le rendu, 
+        // on va juste ajuster l'offset pour laisser la place au titre dessiné dans render()
+        // Mais on a besoin de savoir où sont les boutons pour render()
+        
+        this.currentY += 20; // Espace pour le titre
+
+        for (ResourceLocation effectId : skills) {
+            Optional<Holder.Reference<MobEffect>> effectOptional = BuiltInRegistries.MOB_EFFECT.getHolder(effectId);
+            MobEffect effect = null;
+            if (effectOptional.isEmpty()) {
+                effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
+            } else {
+                effect = effectOptional.get().value();
+            }
+
+            if (effect != null) {
+                addSkillButtons(effect, effectId, this.currentY);
+                this.currentY += 25;
+            }
+        }
+        this.currentY += 10; // Espace entre les catégories
     }
 
     private void addSkillButtons(MobEffect effect, ResourceLocation effectId, int yOffset) {
@@ -92,14 +131,51 @@ public class SkillScreen extends Screen {
         // Titre
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
 
-        // Si pas de compétences apprises, on affiche le message
-        fr.cathay.mod.attachment.SkillData skillData2 = player.getData(CathayMod.SKILLS);
+        SkillData skillData = player.getData(CathayMod.SKILLS);
+        ManaData manaData = player.getData(CathayMod.MANA);
+        List<ResourceLocation> learnedSkills = skillData.learnedSkills();
         
-        if (skillData2.learnedSkills().isEmpty()) {
+        if (learnedSkills.isEmpty()) {
             guiGraphics.drawCenteredString(this.font, Component.translatable("gui.cathaymod.no_skills"), this.width / 2, 50, 0xAAAAAA);
+        } else {
+            List<ResourceLocation> raceSkillsIds = SkillTreeRegistry.getRaceSkillIds(manaData.race());
+            List<ResourceLocation> classSkillsIds = SkillTreeRegistry.getClassSkillIds(manaData.playerClass());
+
+            List<ResourceLocation> raceLearned = new ArrayList<>();
+            List<ResourceLocation> classLearned = new ArrayList<>();
+            List<ResourceLocation> generalLearned = new ArrayList<>();
+
+            for (ResourceLocation id : learnedSkills) {
+                if (raceSkillsIds.contains(id)) {
+                    raceLearned.add(id);
+                } else if (classSkillsIds.contains(id)) {
+                    classLearned.add(id);
+                } else {
+                    generalLearned.add(id);
+                }
+            }
+
+            int y = 45;
+            y = renderCategoryTitle(guiGraphics, "gui.cathaymod.skills_category_race", raceLearned, y);
+            y = renderCategoryTitle(guiGraphics, "gui.cathaymod.skills_category_class", classLearned, y);
+            y = renderCategoryTitle(guiGraphics, "gui.cathaymod.skills_category_general", generalLearned, y);
         }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
+    private int renderCategoryTitle(GuiGraphics guiGraphics, String titleKey, List<ResourceLocation> skills, int y) {
+        if (skills.isEmpty()) return y;
+        
+        y += 20;
+        guiGraphics.drawString(this.font, Component.translatable(titleKey), this.width / 2 - 100, y - 12, 0xFFFF00);
+        // Ligne de séparation
+        guiGraphics.fill(this.width / 2 - 100, y - 2, this.width / 2 + 100, y - 1, 0x55FFFFFF);
+        
+        for (int i = 0; i < skills.size(); i++) {
+            y += 25;
+        }
+        return y + 10;
     }
 
     @Override

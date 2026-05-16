@@ -40,7 +40,9 @@ public record ManaData(float mana, float maxMana, Race race, PlayerClass playerC
         MARTIAL_ARTIST("artiste_martial"),
         MAGE("mage"),
         SWORDSMAN("epeiste"),
-        EXORCIST("exorciste");
+        EXORCIST("exorciste"),
+        METAL_MAGE("mage_metal"),
+        FIRE_MAGE("mage_feu");
 
         public static final Codec<PlayerClass> CODEC = StringRepresentable.fromEnum(PlayerClass::values);
         private final String name;

@@ -3,7 +3,7 @@ package fr.cathay.mod.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.ManaData;
+import fr.cathay.mod.attachment.ManaData;
 import fr.cathay.mod.network.SyncManaPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

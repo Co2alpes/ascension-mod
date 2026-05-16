@@ -17,6 +17,8 @@ public class SkillTreeScreen extends Screen {
     private final Player player;
     private final List<SkillNode> nodes;
     private final Component treeTitle;
+    private double scrollX = 0;
+    private double scrollY = 0;
 
     public SkillTreeScreen(Player player, List<SkillNode> nodes, Component title) {
         super(title);
@@ -51,12 +53,10 @@ public class SkillTreeScreen extends Screen {
             this.addRenderableWidget(Button.builder(buttonText, button -> {
                 if (!unlocked && canUnlock) {
                     PacketDistributor.sendToServer(new UnlockSkillNodePacket(node.id()));
-                    // On ne ferme plus l'écran pour permettre de voir le déblocage (si on ajoute un rafraîchissement plus tard)
-                    // Pour l'instant on ferme quand même car les données ne sont pas rafraîchies localement sans nouveau paquet
                     this.onClose();
                 }
             })
-            .bounds(centerX + node.x() - 50, centerY + node.y() - 10, 100, 20)
+            .bounds((int)(centerX + node.x() + scrollX - 50), (int)(centerY + node.y() + scrollY - 10), 100, 20)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(tooltipContent))
             .createNarration(button -> Component.empty())
             .build()
@@ -70,6 +70,17 @@ public class SkillTreeScreen extends Screen {
             if (treeData.isUnlocked(parentId)) return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0) { // Clic gauche
+            this.scrollX += dragX;
+            this.scrollY += dragY;
+            this.rebuildWidgets();
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
@@ -102,9 +113,9 @@ public class SkillTreeScreen extends Screen {
                     }
 
                     // Dessiner d'abord un contour noir plus large pour le contraste
-                    renderConnection(guiGraphics, centerX + parent.x(), centerY + parent.y(), centerX + node.x(), centerY + node.y(), 8, 0xFF000000);
+                    renderConnection(guiGraphics, (int)(centerX + parent.x() + scrollX), (int)(centerY + parent.y() + scrollY), (int)(centerX + node.x() + scrollX), (int)(centerY + node.y() + scrollY), 8, 0xFF000000);
                     // Dessiner la ligne colorée
-                    renderConnection(guiGraphics, centerX + parent.x(), centerY + parent.y(), centerX + node.x(), centerY + node.y(), 4, color);
+                    renderConnection(guiGraphics, (int)(centerX + parent.x() + scrollX), (int)(centerY + parent.y() + scrollY), (int)(centerX + node.x() + scrollX), (int)(centerY + node.y() + scrollY), 4, color);
                 }
             }
         }
@@ -125,8 +136,8 @@ public class SkillTreeScreen extends Screen {
                 outlineColor = 0xFFFFF700;
             }
 
-            int nx = centerX + node.x() - 52;
-            int ny = centerY + node.y() - 12;
+            int nx = (int)(centerX + node.x() + scrollX - 52);
+            int ny = (int)(centerY + node.y() + scrollY - 12);
             guiGraphics.fill(nx, ny, nx + 104, ny + 24, color);
             guiGraphics.renderOutline(nx, ny, 104, 24, outlineColor);
         }
@@ -137,11 +148,15 @@ public class SkillTreeScreen extends Screen {
     private void drawGrid(GuiGraphics guiGraphics) {
         int spacing = 50;
         int color = 0x22FFFFFF; // Blanc très transparent
-        for (int i = 0; i < this.width; i += spacing) {
-            guiGraphics.fill(i, 0, i + 1, this.height, color);
+        
+        double offsetX = scrollX % spacing;
+        double offsetY = scrollY % spacing;
+
+        for (double i = offsetX; i < this.width; i += spacing) {
+            guiGraphics.fill((int)i, 0, (int)i + 1, this.height, color);
         }
-        for (int i = 0; i < this.height; i += spacing) {
-            guiGraphics.fill(0, i, this.width, i + 1, color);
+        for (double i = offsetY; i < this.height; i += spacing) {
+            guiGraphics.fill(0, (int)i, this.width, (int)i + 1, color);
         }
     }
 

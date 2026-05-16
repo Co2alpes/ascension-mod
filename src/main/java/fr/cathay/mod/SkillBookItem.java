@@ -1,5 +1,6 @@
 package fr.cathay.mod;
-
+ 
+import fr.cathay.mod.attachment.SkillData;
 import fr.cathay.mod.network.SyncSkillsPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;

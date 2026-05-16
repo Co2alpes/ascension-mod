@@ -1,7 +1,7 @@
 package fr.cathay.mod.network;
 
 import fr.cathay.mod.CathayMod;
-import fr.cathay.mod.SkillData;
+import fr.cathay.mod.attachment.SkillData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

@@ -1,5 +1,7 @@
 package fr.cathay.mod;
-
+ 
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;

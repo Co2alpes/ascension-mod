@@ -1,5 +1,6 @@
 package fr.cathay.mod;
-
+ 
+import fr.cathay.mod.attachment.ManaData;
 import fr.cathay.mod.network.SyncManaPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

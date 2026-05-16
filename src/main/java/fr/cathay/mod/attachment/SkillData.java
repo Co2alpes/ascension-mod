@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, ResourceLocation> bindings, Map<ResourceLocation, Integer> cooldowns, int comboTicks, int comboTargetId, int plumBlossomTicks, int multiStrikeTicks, int multiFistStrikeTicks, int swordReinforcementTicks, int fistReinforcementTicks, boolean isMeditating, int meditationTicks, boolean isCombatFocusActive, boolean isFlyingSwordActive) {
-    public static final SkillData EMPTY = new SkillData(new ArrayList<>(), new HashMap<>(), new HashMap<>(), 0, -1, 0, 0, 0, 0, 0, false, 0, false, false);
+public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, ResourceLocation> bindings, Map<ResourceLocation, Integer> cooldowns, SkillTicks ticks, boolean isMeditating, boolean isCombatFocusActive, boolean isFlyingSwordActive, Optional<ResourceLocation> channelingSkill) {
+    public static final SkillData EMPTY = new SkillData(new ArrayList<>(), new HashMap<>(), new HashMap<>(), SkillTicks.EMPTY, false, false, false, Optional.empty());
     
     public static final Codec<SkillData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.listOf().fieldOf("learnedSkills").forGetter(SkillData::learnedSkills),
@@ -22,21 +22,15 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
                 return stringMap;
             }),
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).fieldOf("cooldowns").forGetter(SkillData::cooldowns),
-            Codec.INT.fieldOf("comboTicks").forGetter(SkillData::comboTicks),
-            Codec.INT.fieldOf("comboTargetId").forGetter(SkillData::comboTargetId),
-            Codec.INT.fieldOf("plumBlossomTicks").forGetter(SkillData::plumBlossomTicks),
-            Codec.INT.fieldOf("multiStrikeTicks").forGetter(SkillData::multiStrikeTicks),
-            Codec.INT.fieldOf("multiFistStrikeTicks").forGetter(SkillData::multiFistStrikeTicks),
-            Codec.INT.fieldOf("swordReinforcementTicks").forGetter(SkillData::swordReinforcementTicks),
-            Codec.INT.fieldOf("fistReinforcementTicks").forGetter(SkillData::fistReinforcementTicks),
+            SkillTicks.CODEC.fieldOf("ticks").forGetter(SkillData::ticks),
             Codec.BOOL.fieldOf("isMeditating").forGetter(SkillData::isMeditating),
-            Codec.INT.fieldOf("meditationTicks").forGetter(SkillData::meditationTicks),
             Codec.BOOL.fieldOf("isCombatFocusActive").forGetter(SkillData::isCombatFocusActive),
-            Codec.BOOL.fieldOf("isFlyingSwordActive").forGetter(SkillData::isFlyingSwordActive)
-    ).apply(instance, (learned, bindings, cooldowns, comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive) -> {
+            Codec.BOOL.fieldOf("isFlyingSwordActive").forGetter(SkillData::isFlyingSwordActive),
+            ResourceLocation.CODEC.optionalFieldOf("channelingSkill").forGetter(SkillData::channelingSkill)
+    ).apply(instance, (learned, bindings, cooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill) -> {
         Map<Integer, ResourceLocation> intMap = new HashMap<>();
         bindings.forEach((k, v) -> intMap.put(Integer.parseInt(k), v));
-        return new SkillData(learned, intMap, new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(learned, intMap, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }));
 
     public boolean hasSkill(MobEffect effect) {
@@ -49,7 +43,7 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
         if (id != null && !learnedSkills.contains(id)) {
             List<ResourceLocation> newList = new ArrayList<>(learnedSkills);
             newList.add(id);
-            return new SkillData(newList, new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+            return new SkillData(newList, new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
         }
         return this;
     }
@@ -57,70 +51,101 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
     public SkillData bind(int slot, ResourceLocation effectId) {
         Map<Integer, ResourceLocation> newBindings = new HashMap<>(bindings);
         newBindings.put(slot, effectId);
-        return new SkillData(new ArrayList<>(learnedSkills), newBindings, new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), newBindings, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public int getCooldown(ResourceLocation effectId) {
         return cooldowns.getOrDefault(effectId, 0);
     }
 
-    public SkillData setCooldown(ResourceLocation effectId, int ticks) {
+    public SkillData setCooldown(ResourceLocation effectId, int cooldownTicks) {
         Map<ResourceLocation, Integer> newCooldowns = new HashMap<>(cooldowns);
-        if (ticks > 0) {
-            newCooldowns.put(effectId, ticks);
+        if (cooldownTicks > 0) {
+            newCooldowns.put(effectId, cooldownTicks);
         } else {
             newCooldowns.remove(effectId);
         }
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startCombo(int targetId, int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), totalTicks, targetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(totalTicks, targetId, ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startPlumBlossom(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, totalTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), totalTicks, ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startMultiStrike(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, totalTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), totalTicks, ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startMultiFistStrike(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, totalTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), totalTicks, ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startSwordReinforcement(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, totalTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), totalTicks, ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData startFistReinforcement(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, totalTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), totalTicks, ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
+    }
+
+    public SkillData startDragonBreath(int totalTicks) {
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), totalTicks), 
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData setMeditating(boolean meditating) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, meditating, meditating ? meditationTicks : 0, isCombatFocusActive, isFlyingSwordActive);
+        SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), meditating ? ticks.meditationTicks() : 0, ticks.channelingTicks(), ticks.dragonBreathTicks());
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, meditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData tickMeditation() {
         if (!isMeditating) return this;
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks + 1, isCombatFocusActive, isFlyingSwordActive);
+        SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks() + 1, ticks.channelingTicks(), ticks.dragonBreathTicks());
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData resetMeditationTicks() {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, 0, isCombatFocusActive, isFlyingSwordActive);
+        SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), 0, ticks.channelingTicks(), ticks.dragonBreathTicks());
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData setCombatFocusActive(boolean active) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, active, isFlyingSwordActive);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, active, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData setFlyingSwordActive(boolean active) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), comboTicks, comboTargetId, plumBlossomTicks, multiStrikeTicks, multiFistStrikeTicks, swordReinforcementTicks, fistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, active);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, active, channelingSkill);
+    }
+
+    public SkillData setChanneling(ResourceLocation effectId) {
+        SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), 0, ticks.dragonBreathTicks());
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, Optional.ofNullable(effectId));
+    }
+
+    public SkillData tickChanneling() {
+        if (channelingSkill.isEmpty()) return this;
+        SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks() + 1, ticks.dragonBreathTicks());
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
     }
 
     public SkillData tickCooldowns() {
-        if (cooldowns.isEmpty() && comboTicks <= 0 && plumBlossomTicks <= 0 && multiStrikeTicks <= 0 && multiFistStrikeTicks <= 0 && swordReinforcementTicks <= 0 && fistReinforcementTicks <= 0) return this;
         Map<ResourceLocation, Integer> newCooldowns = new HashMap<>();
         boolean changed = false;
         for (Map.Entry<ResourceLocation, Integer> entry : cooldowns.entrySet()) {
@@ -132,27 +157,24 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
             }
         }
         
-        int nextComboTicks = Math.max(0, comboTicks - 1);
-        if (nextComboTicks != comboTicks) changed = true;
-
-        int nextPlumTicks = Math.max(0, plumBlossomTicks - 1);
-        if (nextPlumTicks != plumBlossomTicks) changed = true;
-
-        int nextMultiTicks = Math.max(0, multiStrikeTicks - 1);
-        if (nextMultiTicks != multiStrikeTicks) changed = true;
-
-        int nextMultiFistTicks = Math.max(0, multiFistStrikeTicks - 1);
-        if (nextMultiFistTicks != multiFistStrikeTicks) changed = true;
-
-        int nextReinforcementTicks = Math.max(0, swordReinforcementTicks - 1);
-        if (nextReinforcementTicks != swordReinforcementTicks) changed = true;
-
-        int nextFistReinforcementTicks = Math.max(0, fistReinforcementTicks - 1);
-        if (nextFistReinforcementTicks != fistReinforcementTicks) changed = true;
+        SkillTicks nextTicks = ticks.tick();
+        if (nextTicks != ticks) changed = true;
 
         if (changed) {
-            return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, nextComboTicks, comboTargetId, nextPlumTicks, nextMultiTicks, nextMultiFistTicks, nextReinforcementTicks, nextFistReinforcementTicks, isMeditating, meditationTicks, isCombatFocusActive, isFlyingSwordActive);
+            return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, nextTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill);
         }
         return this;
     }
+
+    // Compatibilité getters
+    public int comboTicks() { return ticks.comboTicks(); }
+    public int comboTargetId() { return ticks.comboTargetId(); }
+    public int plumBlossomTicks() { return ticks.plumBlossomTicks(); }
+    public int multiStrikeTicks() { return ticks.multiStrikeTicks(); }
+    public int multiFistStrikeTicks() { return ticks.multiFistStrikeTicks(); }
+    public int swordReinforcementTicks() { return ticks.swordReinforcementTicks(); }
+    public int fistReinforcementTicks() { return ticks.fistReinforcementTicks(); }
+    public int meditationTicks() { return ticks.meditationTicks(); }
+    public int channelingTicks() { return ticks.channelingTicks(); }
+    public int dragonBreathTicks() { return ticks.dragonBreathTicks(); }
 }

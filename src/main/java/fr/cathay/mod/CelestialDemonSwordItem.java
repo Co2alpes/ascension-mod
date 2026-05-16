@@ -1,5 +1,7 @@
 package fr.cathay.mod;
-
+ 
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;

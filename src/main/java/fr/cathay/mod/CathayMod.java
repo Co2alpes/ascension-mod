@@ -32,7 +32,16 @@ import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import fr.cathay.mod.block.AlchemyFurnaceBlock;
+import fr.cathay.mod.block.entity.AlchemyFurnaceBlockEntity;
+import fr.cathay.mod.inventory.menu.AlchemyFurnaceMenu;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import fr.cathay.mod.client.gui.screen.AlchemyFurnaceScreen;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.core.registries.Registries;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,6 +68,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import fr.cathay.mod.recipe.AlchemyRecipe;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -69,7 +81,11 @@ import fr.cathay.mod.network.ActivateSkillPacket;
 import fr.cathay.mod.network.BindSkillPacket;
 import fr.cathay.mod.network.SyncSkillsPacket;
 import fr.cathay.mod.network.SyncManaPacket;
+import fr.cathay.mod.network.SyncSkillTreePacket;
 import fr.cathay.mod.network.UseBoundSkillPacket;
+import fr.cathay.mod.network.MeditationPacket;
+import fr.cathay.mod.network.FlyingSwordAttackPacket;
+import fr.cathay.mod.network.UnlockSkillNodePacket;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -90,6 +106,12 @@ public class CathayMod {
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "examplemod" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
+
+    public static final DeferredHolder<RecipeType<?>, RecipeType<AlchemyRecipe>> ALCHEMY_RECIPE_TYPE = RECIPE_TYPES.register("alchemy", () -> AlchemyRecipe.Type.INSTANCE);
+    public static final DeferredHolder<RecipeSerializer<?>, AlchemyRecipe.Serializer> ALCHEMY_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("alchemy", () -> AlchemyRecipe.Serializer.INSTANCE);
+
     public static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MODID);
 
     public static final DeferredHolder<MobEffect, MobEffect> BLINK_STRIKE_EFFECT = MOB_EFFECTS.register("blink_strike", BlinkStrikeEffect::new);
@@ -101,6 +123,15 @@ public class CathayMod {
     public static final DeferredHolder<MobEffect, MobEffect> QI_SHOT_EFFECT = MOB_EFFECTS.register("qi_shot", fr.cathay.mod.effect.QiShotEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> SWORD_REINFORCEMENT_EFFECT = MOB_EFFECTS.register("sword_reinforcement", fr.cathay.mod.effect.SwordReinforcementEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> FIST_REINFORCEMENT_EFFECT = MOB_EFFECTS.register("fist_reinforcement", fr.cathay.mod.effect.FistReinforcementEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> LEAD_SKIN_EFFECT = MOB_EFFECTS.register("lead_skin", fr.cathay.mod.effect.LeadSkinEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> METAL_SPIKE_EFFECT = MOB_EFFECTS.register("metal_spike", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x757575) {});
+    public static final DeferredHolder<MobEffect, MobEffect> RUST_EFFECT = MOB_EFFECTS.register("rust", fr.cathay.mod.effect.RustEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> GOLD_TRANSMUTATION_EFFECT = MOB_EFFECTS.register("gold_transmutation", fr.cathay.mod.effect.GoldTransmutationEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> TRANSMUTATION_EFFECT = MOB_EFFECTS.register("transmutation", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xAAAAAA) {});
+    public static final DeferredHolder<MobEffect, MobEffect> FIREBALL_EFFECT = MOB_EFFECTS.register("fireball", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xFF4500) {});
+    public static final DeferredHolder<MobEffect, MobEffect> CLOAK_OF_FLAMES_EFFECT = MOB_EFFECTS.register("cloak_of_flames", fr.cathay.mod.effect.CloakOfFlamesEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> DRAGON_BREATH_EFFECT = MOB_EFFECTS.register("dragon_breath", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xFF8C00) {});
+    public static final DeferredHolder<MobEffect, MobEffect> ASH_WALKER_EFFECT = MOB_EFFECTS.register("ash_walker", fr.cathay.mod.effect.AshWalkerEffect::new);
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
 
@@ -130,6 +161,14 @@ public class CathayMod {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.QiShotEntity>> QI_SHOT_ENTITY = ENTITY_TYPES.register("qi_shot",
             () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.QiShotEntity>of(fr.cathay.mod.entity.QiShotEntity::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(10).build("qi_shot"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.MetalSpikeEntity>> METAL_SPIKE_ENTITY = ENTITY_TYPES.register("metal_spike",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.MetalSpikeEntity>of(fr.cathay.mod.entity.MetalSpikeEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(10).build("metal_spike"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.FireballEntity>> FIREBALL_ENTITY = ENTITY_TYPES.register("fireball",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.FireballEntity>of(fr.cathay.mod.entity.FireballEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).build("fireball"));
 
     public static final KeyMapping SKILL_MENU_KEY = new KeyMapping(
             "key.cathaymod.skill_menu",
@@ -161,7 +200,18 @@ public class CathayMod {
             "key.categories.cathaymod"
     );
 
-    // Creates a new Block with the id "examplemod:example_block", combining the namespace and path
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, MODID);
+
+    public static final DeferredBlock<Block> ALCHEMY_FURNACE = BLOCKS.register("alchemy_furnace",
+            () -> new AlchemyFurnaceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5f).requiresCorrectToolForDrops()));
+    public static final DeferredItem<BlockItem> ALCHEMY_FURNACE_ITEM = ITEMS.registerSimpleBlockItem("alchemy_furnace", ALCHEMY_FURNACE);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlchemyFurnaceBlockEntity>> ALCHEMY_FURNACE_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("alchemy_furnace",
+            () -> BlockEntityType.Builder.of(AlchemyFurnaceBlockEntity::new, ALCHEMY_FURNACE.get()).build(null));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<AlchemyFurnaceMenu>> ALCHEMY_FURNACE_MENU = MENU_TYPES.register("alchemy_furnace",
+            () -> IMenuTypeExtension.create(AlchemyFurnaceMenu::new));
     public static final DeferredBlock<Block> EXAMPLE_BLOCK = BLOCKS.registerSimpleBlock("example_block", BlockBehaviour.Properties.of().mapColor(MapColor.STONE));
     // Creates a new BlockItem with the id "examplemod:example_block", combining the namespace and path
     public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", EXAMPLE_BLOCK);
@@ -169,6 +219,8 @@ public class CathayMod {
     public static final DeferredBlock<Block> CATHAY_ORE = BLOCKS.registerSimpleBlock("cathay_ore", 
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops());
     public static final DeferredItem<BlockItem> CATHAY_ORE_ITEM = ITEMS.registerSimpleBlockItem("cathay_ore", CATHAY_ORE);
+    public static final DeferredItem<Item> ALCHEMY_RECIPE_BOOK = ITEMS.register("alchemy_recipe_book",
+            () -> new AlchemyRecipeBookItem(new Item.Properties().stacksTo(1)));
 
     // Creates a new food item with the id "cathaymod:example_id", nutrition 1 and saturation 2
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", new Item.Properties().food(new FoodProperties.Builder()
@@ -224,6 +276,24 @@ public class CathayMod {
             () -> new SkillBookItem(COMBAT_FOCUS_EFFECT, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<SkillBookItem> FLYING_SWORD_SKILL_BOOK = ITEMS.register("flying_sword_skill_book",
             () -> new SkillBookItem(FLYING_SWORD_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> LEAD_SKIN_SKILL_BOOK = ITEMS.register("lead_skin_skill_book",
+            () -> new SkillBookItem(LEAD_SKIN_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> METAL_SPIKE_SKILL_BOOK = ITEMS.register("metal_spike_skill_book",
+            () -> new SkillBookItem(METAL_SPIKE_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> RUST_SKILL_BOOK = ITEMS.register("rust_skill_book",
+            () -> new SkillBookItem(RUST_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> GOLD_TRANSMUTATION_SKILL_BOOK = ITEMS.register("gold_transmutation_skill_book",
+            () -> new SkillBookItem(GOLD_TRANSMUTATION_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> TRANSMUTATION_SKILL_BOOK = ITEMS.register("transmutation_skill_book",
+            () -> new SkillBookItem(TRANSMUTATION_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> FIREBALL_SKILL_BOOK = ITEMS.register("fireball_skill_book",
+            () -> new SkillBookItem(FIREBALL_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> CLOAK_OF_FLAMES_SKILL_BOOK = ITEMS.register("cloak_of_flames_skill_book",
+            () -> new SkillBookItem(CLOAK_OF_FLAMES_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> DRAGON_BREATH_SKILL_BOOK = ITEMS.register("dragon_breath_skill_book",
+            () -> new SkillBookItem(DRAGON_BREATH_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> ASH_WALKER_SKILL_BOOK = ITEMS.register("ash_walker_skill_book",
+            () -> new SkillBookItem(ASH_WALKER_EFFECT, new Item.Properties().stacksTo(1)));
 
     public static final DeferredItem<PillItem> MANA_PILL = ITEMS.register("mana_pill",
             () -> new PillItem(new Item.Properties(), "item.cathaymod.mana_pill.desc", PillItem::manaEffect));
@@ -261,8 +331,19 @@ public class CathayMod {
                 output.accept(REINFORCEMENT_SKILL_BOOK.get());
                 output.accept(COMBAT_FOCUS_SKILL_BOOK.get());
                 output.accept(FLYING_SWORD_SKILL_BOOK.get());
+                output.accept(LEAD_SKIN_SKILL_BOOK.get());
+                output.accept(METAL_SPIKE_SKILL_BOOK.get());
+                output.accept(RUST_SKILL_BOOK.get());
+                output.accept(GOLD_TRANSMUTATION_SKILL_BOOK.get());
+                output.accept(TRANSMUTATION_SKILL_BOOK.get());
+                output.accept(FIREBALL_SKILL_BOOK.get());
+                output.accept(CLOAK_OF_FLAMES_SKILL_BOOK.get());
+                output.accept(DRAGON_BREATH_SKILL_BOOK.get());
+                output.accept(ASH_WALKER_SKILL_BOOK.get());
                 output.accept(MANA_PILL.get());
                 output.accept(CULTIVATION_PILL.get());
+                output.accept(ALCHEMY_FURNACE_ITEM.get());
+                output.accept(ALCHEMY_RECIPE_BOOK.get());
                 output.accept(CATHAY_ORE_ITEM.get());
                 output.accept(EXAMPLE_BLOCK_ITEM.get());
             }).build());
@@ -287,6 +368,11 @@ public class CathayMod {
         ENTITY_TYPES.register(modEventBus);
         
         ENTITY_DATA_SERIALIZERS.register(modEventBus);
+
+        BLOCK_ENTITY_TYPES.register(modEventBus);
+        MENU_TYPES.register(modEventBus);
+        RECIPE_TYPES.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
         
         modEventBus.addListener(this::registerPayloads);
 
@@ -309,6 +395,7 @@ public class CathayMod {
         registrar.playToServer(UseBoundSkillPacket.TYPE, UseBoundSkillPacket.STREAM_CODEC, UseBoundSkillPacket::handle);
         registrar.playToServer(fr.cathay.mod.network.FlyingSwordAttackPacket.TYPE, fr.cathay.mod.network.FlyingSwordAttackPacket.STREAM_CODEC, fr.cathay.mod.network.FlyingSwordAttackPacket::handle);
         registrar.playToServer(fr.cathay.mod.network.MeditationPacket.TYPE, fr.cathay.mod.network.MeditationPacket.STREAM_CODEC, fr.cathay.mod.network.MeditationPacket::handle);
+        registrar.playToServer(fr.cathay.mod.network.SkillChannelingPacket.TYPE, fr.cathay.mod.network.SkillChannelingPacket.STREAM_CODEC, fr.cathay.mod.network.SkillChannelingPacket::handle);
         registrar.playToClient(SyncSkillsPacket.TYPE, SyncSkillsPacket.STREAM_CODEC, SyncSkillsPacket::handle);
         registrar.playToClient(SyncManaPacket.TYPE, SyncManaPacket.STREAM_CODEC, SyncManaPacket::handle);
         
@@ -352,6 +439,9 @@ public class CathayMod {
             PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(skills));
             PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(serverPlayer.getData(MANA)));
             PacketDistributor.sendToPlayer(serverPlayer, new fr.cathay.mod.network.SyncSkillTreePacket(serverPlayer.getData(SKILL_TREE)));
+            
+            // Réappliquer les bonus des compétences débloquées
+            fr.cathay.mod.network.UnlockSkillNodePacket.applyAllUnlockedStats(serverPlayer);
         }
     }
 
@@ -362,6 +452,9 @@ public class CathayMod {
             PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(skills));
             PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(serverPlayer.getData(MANA)));
             PacketDistributor.sendToPlayer(serverPlayer, new fr.cathay.mod.network.SyncSkillTreePacket(serverPlayer.getData(SKILL_TREE)));
+            
+            // Réappliquer les bonus des compétences débloquées après réapparition
+            fr.cathay.mod.network.UnlockSkillNodePacket.applyAllUnlockedStats(serverPlayer);
         }
     }
 
@@ -412,6 +505,8 @@ public class CathayMod {
         static void registerEntityRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(FLYING_SWORD_ENTITY.get(), fr.cathay.mod.client.renderer.FlyingSwordRenderer::new);
             event.registerEntityRenderer(QI_SHOT_ENTITY.get(), fr.cathay.mod.client.renderer.QiShotRenderer::new);
+            event.registerEntityRenderer(METAL_SPIKE_ENTITY.get(), fr.cathay.mod.client.renderer.MetalSpikeRenderer::new);
+            event.registerEntityRenderer(FIREBALL_ENTITY.get(), fr.cathay.mod.client.renderer.FireballRenderer::new);
         }
 
         @SubscribeEvent
@@ -422,10 +517,53 @@ public class CathayMod {
             event.register(SKILL_SLOT_2);
             event.register(MEDITATION_KEY);
         }
+
+        @SubscribeEvent
+        public static void registerScreens(RegisterMenuScreensEvent event) {
+            event.register(ALCHEMY_FURNACE_MENU.get(), AlchemyFurnaceScreen::new);
+        }
     }
 
     @EventBusSubscriber(modid = CathayMod.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
     static class ClientForgeEvents {
+        private static boolean slot1Pressed = false;
+        private static boolean slot2Pressed = false;
+
+        @SubscribeEvent
+        static void onClientTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+            if (event.getEntity().level().isClientSide && event.getEntity() == Minecraft.getInstance().player) {
+                Player player = event.getEntity();
+                boolean s1 = SKILL_SLOT_1.isDown();
+                boolean s2 = SKILL_SLOT_2.isDown();
+
+                if (s1 != slot1Pressed) {
+                    slot1Pressed = s1;
+                    handleChanneling(player, 1, s1);
+                }
+                if (s2 != slot2Pressed) {
+                    slot2Pressed = s2;
+                    handleChanneling(player, 2, s2);
+                }
+            }
+        }
+
+        private static void handleChanneling(Player player, int slot, boolean pressed) {
+            SkillData skillData = player.getData(SKILLS);
+            ResourceLocation skillId = skillData.bindings().get(slot);
+            if (skillId != null && skillId.equals(METAL_SPIKE_EFFECT.getId())) {
+                if (pressed) {
+                    // Vérifier si on peut lancer (cooldown, mana)
+                    // On laisse le UseBoundSkillPacket gérer le début s'il n'y a pas de cooldown
+                    // Mais on a besoin de savoir quand on arrête
+                } else {
+                    // Arrêter la canalisation si c'était celle du métal
+                    if (skillData.channelingSkill().isPresent() && skillData.channelingSkill().get().equals(skillId)) {
+                        PacketDistributor.sendToServer(new fr.cathay.mod.network.SkillChannelingPacket(java.util.Optional.empty()));
+                    }
+                }
+            }
+        }
+
         @SubscribeEvent
         static void onKeyInput(InputEvent.Key event) {
             if (SKILL_MENU_KEY.consumeClick()) {

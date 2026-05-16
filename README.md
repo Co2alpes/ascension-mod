@@ -15,7 +15,7 @@ Votre puissance est déterminée par votre mana maximum. En augmentant votre cap
 - **Royaume sans restriction** : 20000+ Mana Max
 - **Royaume Profond** : 40000+ Mana Max
 - **Royaume de la vie et de la mort** : 80000+ Mana Max
-- **Domaine Naturel** : 1 000 000+ Mana Max
+- **Domaine Naturel** : 1 000 000+ Mana Max (Immortalité approchante)
 
 ### 🧘 Méditation et Progression
 - **Activation** : Appuyez sur la touche **M** pour entrer en état de méditation.
@@ -54,6 +54,24 @@ Accessibles à tous les cultivateurs ayant atteint le rang requis.
 - **Deuxième étape** :
     - **Téléportation Offensive (Blink Strike)** : Téléportation derrière une cible avec dégâts massifs (Coût: 20 Mana).
 
+### 🔮 Mage de Métal
+- **Deuxième étape** :
+    - **Peau de Plomb (Buff)** : Le joueur devient massif et résistant. Réduit la vitesse (-50%) mais augmente massivement l'armure (+10), la robustesse (+5) et l'immunité au recul. (Coût : 30 Mana).
+    - **Éclat Perforant (Projectile)** : **Canalisation**. Tire des pointes de métal en continu qui ignorent l'armure tant que la touche est maintenue. (Coût : 1 Mana/pic, ~10 pics/s).
+    - **Rouille (Debuff)** : Applique Faiblesse et Fatigue de minage aux ennemis dans un rayon de 16 blocs. Des particules de rouille apparaissent sur les cibles. (Coût : 40 Mana).
+    - **Transmutation (Utilitaire)** : Transforme les blocs par le regard : Pierre -> Fer -> Or -> Diamant (Gère aussi la Deepslate). (Coût : 10 Mana).
+- **Ultime** :
+    - **Ultime Transmutation** : Transforme les ennemis en or dans un rayon de 16 blocs. Les immobilise et inflige 8 dégâts par seconde pendant 15 secondes. (Coût : 100 Mana).
+
+### 🔥 Mage de Feu
+- **Troisième étape** :
+    - **Boule de Feu (Projectile)** : Lance un projectile explosif qui enflamme les ennemis (5s) et inflige des dégâts de zone sans détruire les blocs. (Coût : 30 Mana).
+- **Deuxième étape** :
+    - **Manteau de Flammes (Buff)** : Immunise contre le feu et brûle les ennemis qui frappent le joueur. (Coût : 40 Mana).
+- **Première étape** :
+    - **Souffle du Dragon (AOE)** : Crée une zone de feu dévastatrice autour du joueur pendant 10 secondes. (Coût : 60 Mana).
+    - **Marche des Cendres (Utilitaire)** : Transforme temporairement la lave sous les pieds en obsidienne ou en magma. (Effet passif/buff).
+
 ### ⚙️ Gestion
 - **Touche K** : Ouvrir le menu des compétences.
 - **Touches V et B** : Utiliser les compétences liées.
@@ -78,13 +96,26 @@ Toutes les armes légendaires ont une **durabilité infinie**.
 - **Effet** : Les ennemis subissent **5% de leur santé max** chaque seconde.
 - **Cooldown** : 2 minutes.
 
-## 💊 Alchimie et Pilules
-Développez votre puissance en consommant des pilules sacrées fabriquées à partir des matériaux de Cathay.
+## 💊 Alchimie et Four Alchimique
+Développez votre puissance en fabriquant des pilules sacrées.
 
+### 🏺 Le Four Alchimique
+Le **Four Alchimique** est le bloc central pour tout alchimiste. 
+- **Interface** : Possède 3 slots d'ingrédients, 1 slot de carburant et 1 slot de sortie.
+- **Fonctionnement** : 
+    - Placez les 3 ingrédients requis (l'ordre n'importe pas).
+    - Ajoutez du carburant en bas à gauche.
+    - Une flèche de progression blanche indique l'avancement.
+    - **Indicateur de réussite** : Les slots d'ingrédients deviennent **verts** quand la recette est valide.
+
+### 📖 Livre de Recettes d'Alchimie
+Utilisez le **Livre de Recettes d'Alchimie** pour consulter la liste des crafts disponibles. Il affiche les ingrédients nécessaires et le résultat pour chaque pilule.
+
+### 💊 Les Pilules
 - **Pilule de Mana** : Restaure instantanément **50 points de mana**.
+    - *Ingrédients* : Lingot de Cathay + Or + Bouteille en verre.
 - **Pilule de Cultivation** : Augmente de façon permanente votre **mana maximum de +5**.
-
-Ces pilules peuvent être fabriquées via l'établi en utilisant des Lingots et Gemmes de Cathay combinés à des matériaux précieux (Or, Diamants).
+    - *Ingrédients* : Lingot de Cathay + Gemme de Cathay + Diamant.
 
 ## 🛠️ Commandes Administrateur
 Pour les opérateurs (niveau 2+), les commandes suivantes permettent de gérer la progression :
@@ -141,6 +172,9 @@ Les arbres de compétences sont entièrement configurables via des fichiers JSON
 - `races/humain.json`
 - `races/dragon.json`
 - `classes/epeiste.json`
+- `classes/artiste_martial.json`
+- `classes/mage_metal.json`
+- `classes/mage_feu.json`
 
 Vous pouvez modifier les **prérequis de mana (`manaRequirement`)**, les **coûts en exp (`expCost`)**, les positions, les descriptions et les dépendances sans toucher au code. Utilisez la commande `/reload` pour appliquer les changements en jeu.
 

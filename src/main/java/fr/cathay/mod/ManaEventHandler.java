@@ -1,5 +1,8 @@
 package fr.cathay.mod;
-
+ 
+import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
+import fr.cathay.mod.attachment.SkillTreeData;
 import fr.cathay.mod.network.SyncManaPacket;
 import fr.cathay.mod.network.SyncSkillsPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,10 +19,39 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import java.util.List;
+
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 @EventBusSubscriber(modid = CathayMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class ManaEventHandler {
+
+    @SubscribeEvent
+    public static void onLivingHurt(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (player.hasEffect(CathayMod.CLOAK_OF_FLAMES_EFFECT)) {
+                DamageSource source = event.getSource();
+                if (source.getDirectEntity() instanceof LivingEntity attacker) {
+                    attacker.igniteForSeconds(5);
+                    // Also some particles for the impact
+                    if (player.level() instanceof ServerLevel serverLevel) {
+                        serverLevel.sendParticles(ParticleTypes.FLAME,
+                                attacker.getX(), attacker.getY() + attacker.getBbHeight() / 2, attacker.getZ(),
+                                10, 0.2, 0.2, 0.2, 0.1);
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+                    }
+                }
+            }
+        }
+    }
 
     @SubscribeEvent
     public static void onItemToss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
@@ -211,6 +243,105 @@ public class ManaEventHandler {
             if (treeData.isUnlocked("swordsman_sharpness")) {
                 if (player.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
                     player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 5, 0, false, false, true));
+                }
+            }
+
+            // Marche des Cendres (Passif)
+            if (player.hasEffect(CathayMod.ASH_WALKER_EFFECT)) {
+                if (player.onGround()) {
+                    BlockPos pos = player.blockPosition();
+                    int radius = 2; // Rayon de l'effet
+                    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-radius, -1, -radius), pos.offset(radius, -1, radius))) {
+                        if (p.closerToCenterThan(player.position(), radius + 1)) {
+                            BlockState state = player.level().getBlockState(p);
+                            if (state.is(Blocks.LAVA) && state.getFluidState().isSource()) {
+                                player.level().setBlockAndUpdate(p, Blocks.OBSIDIAN.defaultBlockState());
+                            } else if (state.is(Blocks.LAVA)) {
+                                player.level().setBlockAndUpdate(p, Blocks.MAGMA_BLOCK.defaultBlockState());
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (skillData.dragonBreathTicks() > 0) {
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    double radius = 6.0;
+                    
+                    // Rendu des particules AOE en cercle autour du joueur
+                    for (int i = 0; i < 15; i++) {
+                        double angle = player.getRandom().nextDouble() * Math.PI * 2;
+                        double dist = player.getRandom().nextDouble() * radius;
+                        double px = player.getX() + Math.cos(angle) * dist;
+                        double pz = player.getZ() + Math.sin(angle) * dist;
+                        double py = player.getY() + 0.2 + player.getRandom().nextDouble() * 1.5;
+                        
+                        serverLevel.sendParticles(ParticleTypes.FLAME, px, py, pz, 1, 0.05, 0.1, 0.05, 0.02);
+                        
+                        if (player.getRandom().nextBoolean()) {
+                            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, px, py + 0.5, pz, 1, 0.02, 0.05, 0.02, 0.01);
+                        }
+                    }
+                    
+                    if (gameTime % 4 == 0) {
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), 
+                            SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 0.8f + player.getRandom().nextFloat() * 0.4f);
+                    }
+
+                    // Détection des entités en AOE circulaire
+                    AABB area = player.getBoundingBox().inflate(radius);
+                    List<LivingEntity> targets = player.level().getEntitiesOfClass(LivingEntity.class, area);
+                    
+                    for (LivingEntity target : targets) {
+                        if (target != player) {
+                            double distance = player.distanceTo(target);
+                            if (distance <= radius) {
+                                target.hurt(player.damageSources().mobAttack(player), 2.0f);
+                                target.igniteForSeconds(3);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Traitement de la canalisation
+            if (skillData.channelingSkill().isPresent()) {
+                ResourceLocation skillId = skillData.channelingSkill().get();
+                SkillData newSkillData = skillData.tickChanneling();
+                player.setData(CathayMod.SKILLS, newSkillData);
+                skillData = newSkillData;
+
+                if (skillId.equals(CathayMod.METAL_SPIKE_EFFECT.getId())) {
+                    // Coût : 1 mana tous les 2 ticks (10 mana/sec)
+                    if (skillData.channelingTicks() % 2 == 0) {
+                        if (manaData.mana() >= 1.0f) {
+                            manaData = manaData.subtract(1.0f);
+                            player.setData(CathayMod.MANA, manaData);
+                            PacketDistributor.sendToPlayer(player, new SyncManaPacket(manaData));
+
+                            // Tirer un pic de métal
+                            if (player.level() instanceof ServerLevel serverLevel) {
+                                Vec3 look = player.getLookAngle();
+                                fr.cathay.mod.entity.MetalSpikeEntity spike = new fr.cathay.mod.entity.MetalSpikeEntity(player.level(), player);
+                                // Un peu de dispersion aléatoire
+                                Vec3 velocity = look.add((player.getRandom().nextDouble() - 0.5) * 0.1, 
+                                                       (player.getRandom().nextDouble() - 0.5) * 0.1, 
+                                                       (player.getRandom().nextDouble() - 0.5) * 0.1).normalize().scale(2.0);
+                                spike.setDeltaMovement(velocity);
+                                player.level().addFreshEntity(spike);
+                            
+                                // Son discret
+                                player.level().playSound(null, player.getX(), player.getY(), player.getZ(), 
+                                    SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.PLAYERS, 0.5f, 1.8f);
+                            }
+                        } else {
+                            // Plus de mana, arrêter la canalisation
+                            newSkillData = skillData.setChanneling(null);
+                            player.setData(CathayMod.SKILLS, newSkillData);
+                            skillData = newSkillData;
+                            player.displayClientMessage(Component.literal("Mana insuffisant !"), true);
+                        }
+                    }
                 }
             }
 
@@ -414,7 +545,7 @@ public class ManaEventHandler {
                 }
             }
 
-            if (!skillData.cooldowns().isEmpty() || skillData.comboTicks() > 0 || skillData.plumBlossomTicks() > 0 || skillData.multiStrikeTicks() > 0 || skillData.multiFistStrikeTicks() > 0) {
+            if (!skillData.cooldowns().isEmpty() || skillData.comboTicks() > 0 || skillData.plumBlossomTicks() > 0 || skillData.multiStrikeTicks() > 0 || skillData.multiFistStrikeTicks() > 0 || skillData.dragonBreathTicks() > 0) {
                 SkillData newSkillData = skillData.tickCooldowns();
                 if (newSkillData != skillData) {
                     player.setData(CathayMod.SKILLS, newSkillData);

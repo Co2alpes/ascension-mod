@@ -70,6 +70,28 @@ Les compétences s'apprennent via des **Livres de Compétence**. Elles consommen
 
 ---
 
+### 🔮 Mage de Métal
+Le Mage de Métal manipule les minerais et les structures métalliques pour le combat et l'utilité.
+
+| Compétence | Rang | Classe | Description | Coût |
+| :--- | :--- | :--- | :--- | :--- |
+| **Peau de Plomb** | 2ème | Mage | Buff de résistance massif, réduit la vitesse | 30 Mana |
+| **Éclat Perforant** | 2ème | Mage | Canalisation de pics de métal ignorant l'armure | 1 Mana/pic |
+| **Rouille** | 2ème | Mage | Debuff de zone (Faiblesse, Fatigue de minage) | 40 Mana |
+| **Transmutation** | - | Mage | Transforme Pierre -> Fer -> Or -> Diamant | 10 Mana |
+| **Ultime Transmutation**| Ultime | Mage | Immobilise et transmute les ennemis en or | 100 Mana |
+### 🔥 Mage de Feu
+Le Mage de Feu utilise la puissance des flammes pour carboniser ses ennemis et naviguer dans les environnements volcaniques.
+
+| Compétence | Rang | Classe | Description | Coût |
+| :--- | :--- | :--- | :--- | :--- |
+| **Boule de Feu** | 3ème | Mage | Lance un projectile explosif qui enflamme | 30 Mana |
+| **Manteau de Flammes** | 2ème | Mage | Immunité feu + brûle les attaquants | 40 Mana |
+| **Souffle du Dragon** | 1ère | Mage | Zone de feu sphérique (10s) | 60 Mana |
+| **Marche des Cendres** | 1ère | Mage | Marche sur la lave (Lave -> Obsidienne) | - |
+
+---
+
 ## 🌳 Arbres de Compétences (Skill Trees)
 
 Accessible via le menu **Profil (Touche P)**, chaque Race et Classe possède son propre arbre.
@@ -89,13 +111,17 @@ Ces armes possèdent une **durabilité infinie**.
 
 ---
 
-## 💊 Alchimie et Ressources
+## 🏺 Alchimie et Ressources
+
+### 🏺 Le Four Alchimique
+Le Four Alchimique est utilisé pour raffiner les ressources et créer des pilules. Il nécessite du carburant et 3 ingrédients. Un indicateur vert apparaît quand la recette est correcte.
 
 ### 💎 Matériaux
 - **Minerai de Cathay :** Se trouve dans les profondeurs.
 - **Gemme de Cathay / Lingot de Cathay :** Matériaux de base pour l'équipement et les pilules.
 
 ### 💊 Pilules Sacrées
+- **Livre de Recettes :** Permet de voir tous les crafts d'alchimie.
 - **Pilule de Mana :** Restaure 50 points de mana.
   - *Recette :* Lingot de Cathay + Or + Bouteille de verre.
 - **Pilule de Cultivation :** **+5 Mana Max** de façon permanente.
@@ -114,7 +140,7 @@ Ces armes possèdent une **durabilité infinie**.
 ### Commandes Admin
 - `/mana <add|addMax|set|setMax> <joueur> <valeur>`
 - `/race set <joueur> <humain|dragon>`
-- `/class set <artiste_martial|mage|epeiste|exorciste|aucun> <joueur>`
+- `/class set <artiste_martial|mage|mage_metal|mage_feu|epeiste|exorciste|aucun> <joueur>`
 
 ---
 *Ce document sert de référence officielle pour la progression dans le Cathay Mod.*

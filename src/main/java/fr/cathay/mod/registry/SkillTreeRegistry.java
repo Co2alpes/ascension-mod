@@ -103,6 +103,22 @@ public class SkillTreeRegistry {
         }
     }
 
+    public static List<ResourceLocation> getRaceSkillIds(ManaData.Race race) {
+        return getRaceTree(race).stream()
+                .map(SkillNode::id)
+                .filter(id -> id.contains(":"))
+                .map(ResourceLocation::parse)
+                .toList();
+    }
+
+    public static List<ResourceLocation> getClassSkillIds(ManaData.PlayerClass playerClass) {
+        return getClassTree(playerClass).stream()
+                .map(SkillNode::id)
+                .filter(id -> id.contains(":"))
+                .map(ResourceLocation::parse)
+                .toList();
+    }
+
     private static void loadTreesFallback(ResourceManager resourceManager) {
         CathayMod.LOGGER.info("Attempting fallback skill tree loading from assets...");
         for (ManaData.Race race : ManaData.Race.values()) {

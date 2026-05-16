@@ -12,12 +12,15 @@
   {
     "id": "martial_artist_strength",
     "name": "Force Intérieure",
-    "description": "Augmente les dégâts physiques.",
+    "description": "Augmente les dégâts d'attaque.",
     "x": 0,
     "y": -40,
     "parents": ["martial_artist_base"],
     "manaRequirement": 50,
-    "expCost": 5
+    "expCost": 5,
+    "stats": {
+      "minecraft:generic.attack_damage": 1.0
+    }
   },
   {
     "id": "cathaymod:multi_sword_strike",

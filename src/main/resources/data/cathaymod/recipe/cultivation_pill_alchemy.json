@@ -1,0 +1,17 @@
+{
+  "type": "cathaymod:alchemy",
+  "cookingTime": 300,
+  "input1": {
+    "item": "cathaymod:cathay_ingot"
+  },
+  "input2": {
+    "item": "cathaymod:cathay_gem"
+  },
+  "input3": {
+    "item": "minecraft:diamond"
+  },
+  "result": {
+    "count": 1,
+    "item": "cathaymod:cultivation_pill"
+  }
+}

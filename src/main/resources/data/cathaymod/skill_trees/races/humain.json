@@ -12,11 +12,14 @@
   {
     "id": "human_vitality",
     "name": "Vitalité",
-    "description": "Augmente la régénération naturelle.",
+    "description": "Augmente la santé maximale.",
     "x": 0,
     "y": -40,
     "parents": ["human_base"],
     "manaRequirement": 50,
-    "expCost": 5
+    "expCost": 5,
+    "stats": {
+      "minecraft:generic.max_health": 2.0
+    }
   }
 ]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "metal_base",
+    "name": "Domaine du Métal",
+    "description": "Maîtrise de la dureté et de la résilience.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "cathaymod:lead_skin",
+    "name": "Peau de Plomb",
+    "description": "Le corps devient aussi lourd et dur que le plomb.",
+    "x": 0,
+    "y": -40,
+    "parents": ["metal_base"],
+    "manaRequirement": 500,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:metal_spike",
+    "name": "Éclat Perforant",
+    "description": "Projette des pointes de métal ignorant l'armure.",
+    "x": 40,
+    "y": -40,
+    "parents": ["metal_base"],
+    "manaRequirement": 500,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:rust",
+    "name": "Rouille",
+    "description": "Corrompt le métal et affaiblit les ennemis.",
+    "x": -40,
+    "y": -40,
+    "parents": ["metal_base"],
+    "manaRequirement": 500,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:gold_transmutation",
+    "name": "Ultime Transmutation",
+    "description": "Transforme les ennemis en or pur, les immobilisant et les consumant.",
+    "x": 0,
+    "y": -80,
+    "parents": ["cathaymod:lead_skin"],
+    "manaRequirement": 1000,
+    "expCost": 30
+  },
+  {
+    "id": "cathaymod:transmutation",
+    "name": "Transmutation",
+    "description": "Transforme la pierre en fer, le fer en or, et l'or en diamant.",
+    "x": 80,
+    "y": -40,
+    "parents": ["metal_base"],
+    "manaRequirement": 100,
+    "expCost": 5
+  }
+]
