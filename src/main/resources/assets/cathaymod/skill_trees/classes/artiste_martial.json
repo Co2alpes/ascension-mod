@@ -1,0 +1,22 @@
+[
+  {
+    "id": "martial_artist_base",
+    "name": "Art Martial",
+    "description": "La force vient de l'intérieur.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "martial_artist_strength",
+    "name": "Force Intérieure",
+    "description": "Augmente les dégâts physiques.",
+    "x": 0,
+    "y": -40,
+    "parents": ["martial_artist_base"],
+    "manaRequirement": 50,
+    "expCost": 5
+  }
+]

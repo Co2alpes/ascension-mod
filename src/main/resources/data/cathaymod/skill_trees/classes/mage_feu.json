@@ -1,0 +1,52 @@
+[
+  {
+    "id": "fire_base",
+    "name": "Domaine du Feu",
+    "description": "Maîtrise de la chaleur et de la destruction.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "cathaymod:fireball",
+    "name": "Boule de Feu",
+    "description": "Lance un projectile explosif qui enflamme les ennemis.",
+    "x": -20,
+    "y": -40,
+    "parents": ["fire_base"],
+    "manaRequirement": 100,
+    "expCost": 10
+  },
+  {
+    "id": "cathaymod:cloak_of_flames",
+    "name": "Manteau de Flammes",
+    "description": "Vous entoure de feu, vous immunisant et brûlant vos assaillants.",
+    "x": 20,
+    "y": -40,
+    "parents": ["fire_base"],
+    "manaRequirement": 300,
+    "expCost": 15
+  },
+  {
+    "id": "cathaymod:dragon_breath",
+    "name": "Souffle du Dragon",
+    "description": "Projette un cône de flammes dévastateur devant vous.",
+    "x": -20,
+    "y": -80,
+    "parents": ["fireball", "cloak_of_flames"],
+    "manaRequirement": 500,
+    "expCost": 20
+  },
+  {
+    "id": "cathaymod:ash_walker",
+    "name": "Marche des Cendres",
+    "description": "Transforme la lave sous vos pieds en obsidienne ou en magma.",
+    "x": 20,
+    "y": -80,
+    "parents": ["cloak_of_flames"],
+    "manaRequirement": 400,
+    "expCost": 15
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dragon_base",
+    "name": "Sang de Dragon",
+    "description": "Le pouvoir des anciens coule en vous.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "dragon_scales",
+    "name": "Écailles de Dragon",
+    "description": "Augmente la résistance naturelle.",
+    "x": 0,
+    "y": -40,
+    "parents": ["dragon_base"],
+    "manaRequirement": 100,
+    "expCost": 10
+  }
+]

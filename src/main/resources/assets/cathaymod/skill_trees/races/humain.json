@@ -1,0 +1,22 @@
+[
+  {
+    "id": "human_base",
+    "name": "Potentiel Humain",
+    "description": "Débloque le chemin de la cultivation.",
+    "x": 0,
+    "y": 0,
+    "parents": [],
+    "manaRequirement": 0,
+    "expCost": 0
+  },
+  {
+    "id": "human_vitality",
+    "name": "Vitalité",
+    "description": "Augmente la régénération naturelle.",
+    "x": 0,
+    "y": -40,
+    "parents": ["human_base"],
+    "manaRequirement": 50,
+    "expCost": 5
+  }
+]
