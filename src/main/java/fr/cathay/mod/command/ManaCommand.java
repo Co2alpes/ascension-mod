@@ -4,7 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import fr.cathay.mod.CathayMod;
 import fr.cathay.mod.attachment.ManaData;
+import fr.cathay.mod.attachment.SkillData;
 import fr.cathay.mod.network.SyncManaPacket;
+import fr.cathay.mod.network.SyncSkillsPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -44,6 +46,11 @@ public class ManaCommand {
                     .then(Commands.argument("amount", FloatArgumentType.floatArg(0))
                         .executes(context -> setMana(context.getSource(), EntityArgument.getPlayers(context, "targets"), FloatArgumentType.getFloat(context, "amount"), true))
                     )
+                )
+            )
+            .then(Commands.literal("resetCooldowns")
+                .then(Commands.argument("targets", EntityArgument.players())
+                    .executes(context -> resetCooldowns(context.getSource(), EntityArgument.getPlayers(context, "targets")))
                 )
             )
         );
@@ -87,6 +94,35 @@ public class ManaCommand {
             source.sendSuccess(() -> Component.literal("Défini le mana " + (isMax ? "max à " : "à ") + amount + " pour " + targets.iterator().next().getScoreboardName()), true);
         } else {
             source.sendSuccess(() -> Component.literal("Défini le mana " + (isMax ? "max à " : "à ") + amount + " pour " + targets.size() + " joueurs"), true);
+        }
+        return targets.size();
+    }
+
+    private static int resetCooldowns(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        for (ServerPlayer player : targets) {
+            SkillData data = player.getData(CathayMod.SKILLS);
+            SkillData newData = new SkillData(
+                data.learnedSkills(),
+                data.bindings(),
+                new java.util.HashMap<>(), // Cooldowns vides
+                data.ticks(),
+                data.isMeditating(),
+                data.isCombatFocusActive(),
+                data.isFlyingSwordActive(),
+                data.channelingSkill(),
+                data.isLightningStrikeActive(),
+                data.lightningStrikeTargetUUID(),
+                data.lightningStrikeTicks(),
+                data.mirrorDimensionEntityUUID()
+            );
+            player.setData(CathayMod.SKILLS, newData);
+            PacketDistributor.sendToPlayer(player, new SyncSkillsPacket(newData));
+        }
+
+        if (targets.size() == 1) {
+            source.sendSuccess(() -> Component.literal("Cooldowns réinitialisés pour " + targets.iterator().next().getScoreboardName()), true);
+        } else {
+            source.sendSuccess(() -> Component.literal("Cooldowns réinitialisés pour " + targets.size() + " joueurs"), true);
         }
         return targets.size();
     }

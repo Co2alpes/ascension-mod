@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.Entity;
+import java.util.UUID;
 
 public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
     public static final Type<UseBoundSkillPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CathayMod.MODID, "use_bound_skill"));
@@ -45,6 +47,26 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
+    }
+
+    private static LivingEntity findLookTarget(Player player, double maxDistance) {
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 lookVec = player.getLookAngle();
+        Vec3 endPos = eyePos.add(lookVec.scale(maxDistance));
+
+        EntityHitResult hitResult = ProjectileUtil.getEntityHitResult(
+            player.level(),
+            player,
+            eyePos,
+            endPos,
+            new AABB(eyePos, endPos).inflate(1.0),
+            entity -> entity instanceof LivingEntity && entity != player && entity.isAlive()
+        );
+
+        if (hitResult != null && hitResult.getEntity() instanceof LivingEntity target) {
+            return target;
+        }
+        return null;
     }
 
     public void handle(IPayloadContext context) {
@@ -178,6 +200,10 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                 // Renforcement requiert la Troisième étape
                                 requiredTier = "Troisième étape";
                                 requiredManaMax = 100;
+                            } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
+                                // Dimension Miroir - pouvoir ultime
+                                requiredTier = "Ascendant";
+                                requiredManaMax = 5000;
                             } else {
                                 // Force et Vitesse requièrent la Troisième étape
                                 requiredTier = "Troisième étape";
@@ -307,6 +333,12 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     Vec3 look = player.getLookAngle();
                                     qiShot.setDeltaMovement(look.scale(1.0));
                                     player.level().addFreshEntity(qiShot);
+
+                                    // Trouver la cible regardée et notifier les clones
+                                    LivingEntity target = findLookTarget(player, 20.0);
+                                    if (target != null) {
+                                        fr.cathay.mod.entity.CloneEntity.notifySkillUsed(player.level(), player.getUUID(), effectId, target);
+                                    }
                                 }
                             } else if (effectId.equals(CathayMod.LIGHTNING_STRIKE_EFFECT.getId())) {
                                 // Activation uniquement (pas de désactivation manuelle)
@@ -540,6 +572,30 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                 } else {
                                     player.displayClientMessage(Component.literal("Aucune cible à portée !"), true);
                                 }
+                            } else if (effectId.equals(CathayMod.CLONE_EFFECT.getId())) {
+                                success = true;
+
+                                if (player.level() instanceof ServerLevel serverLevel) {
+                                    // Créer un clone du joueur
+                                    fr.cathay.mod.entity.CloneEntity clone =
+                                        new fr.cathay.mod.entity.CloneEntity(player.level(), player);
+                                    player.level().addFreshEntity(clone);
+
+                                    // Effets visuels de création
+                                    serverLevel.sendParticles(ParticleTypes.POOF,
+                                        clone.getX(), clone.getY() + 1, clone.getZ(),
+                                        40, 0.5, 1.0, 0.5, 0.1);
+
+                                    serverLevel.sendParticles(ParticleTypes.PORTAL,
+                                        clone.getX(), clone.getY() + 1, clone.getZ(),
+                                        30, 0.3, 0.8, 0.3, 0.5);
+
+                                    // Son mystique
+                                    serverLevel.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                                        SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0f, 0.8f);
+
+                                    player.displayClientMessage(Component.literal("Clone créé !"), true);
+                                }
                             } else if (effectId.equals(CathayMod.SWORD_REINFORCEMENT_EFFECT.getId())) {
                                 success = true;
                                 player.addEffect(new MobEffectInstance(CathayMod.SWORD_REINFORCEMENT_EFFECT, 300, 0, false, false, true));
@@ -682,9 +738,58 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     Vec3 look = player.getLookAngle();
                                     fireball.setDeltaMovement(look.scale(1.2));
                                     player.level().addFreshEntity(fireball);
-                                        
-                                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(), 
+
+                                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                                         SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 1.0f, 1.0f);
+
+                                    // Notifier les clones
+                                    LivingEntity target = findLookTarget(player, 30.0);
+                                    if (target != null) {
+                                        fr.cathay.mod.entity.CloneEntity.notifySkillUsed(player.level(), player.getUUID(), effectId, target);
+                                    }
+                                }
+                            } else if (effectId.equals(CathayMod.BOLTS_OF_BALTHAKK_EFFECT.getId())) {
+                                success = true;
+                                player.displayClientMessage(Component.literal("Bolts of Balthakk !"), true);
+                                if (!player.level().isClientSide) {
+                                    fr.cathay.mod.entity.BoltsOfBalthakkEntity bolt = new fr.cathay.mod.entity.BoltsOfBalthakkEntity(player.level(), player);
+                                    Vec3 look = player.getLookAngle();
+                                    bolt.setDeltaMovement(look.scale(1.2));
+                                    player.level().addFreshEntity(bolt);
+
+                                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                        SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.0f, 1.2f);
+
+                                    // Notifier les clones
+                                    LivingEntity target = findLookTarget(player, 30.0);
+                                    if (target != null) {
+                                        fr.cathay.mod.entity.CloneEntity.notifySkillUsed(player.level(), player.getUUID(), effectId, target);
+                                    }
+                                }
+                            } else if (effectId.equals(CathayMod.CRIMSON_BANDS_EFFECT.getId())) {
+                                success = true;
+                                // Trouver la cible regardée par le joueur
+                                LivingEntity target = findLookTarget(player, 20.0);
+
+                                if (target != null && player.level() instanceof ServerLevel serverLevel) {
+                                    // Créer l'entité Crimson Bands entre le joueur et la cible
+                                    fr.cathay.mod.entity.CrimsonBandsEntity bands =
+                                        new fr.cathay.mod.entity.CrimsonBandsEntity(player.level(), player, target);
+                                    player.level().addFreshEntity(bands);
+
+                                    // Effets visuels initiaux
+                                    serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                                        player.getX(), player.getEyeY(), player.getZ(),
+                                        30, 0.3, 0.3, 0.3, 0.1);
+
+                                    // Son de lancement
+                                    serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
+                                        SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0f, 1.2f);
+
+                                    player.displayClientMessage(Component.literal("Bandes Cramoisies de Cyttorak !"), true);
+                                } else {
+                                    player.displayClientMessage(Component.literal("Aucune cible à portée !"), true);
+                                    success = false;
                                 }
                             } else if (effectId.equals(CathayMod.CLOAK_OF_FLAMES_EFFECT.getId())) {
                                 success = true;
@@ -698,6 +803,119 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                         
                                     if (player.level() instanceof ServerLevel serverLevel) {
                                         serverLevel.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 50, 0.5, 1.0, 0.5, 0.1);
+                                    }
+                                }
+                            } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
+                                // Gestion de la Dimension Miroir (Toggle)
+                                // Vérifier si une dimension existe réellement
+                                boolean hasActiveDimension = false;
+                                if (skillData.hasMirrorDimension() && skillData.mirrorDimensionEntityUUID().isPresent()) {
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        UUID entityUUID = skillData.mirrorDimensionEntityUUID().get();
+                                        Entity entity = serverLevel.getEntity(entityUUID);
+                                        hasActiveDimension = (entity instanceof fr.cathay.mod.entity.MirrorDimensionEntity);
+
+                                        if (!hasActiveDimension) {
+                                            // L'entité n'existe plus, nettoyer l'UUID
+                                            SkillData cleanedSkillData = skillData.clearMirrorDimensionEntity();
+                                            player.setData(CathayMod.SKILLS, cleanedSkillData);
+                                            skillData = cleanedSkillData;
+                                        }
+                                    }
+                                }
+
+                                if (hasActiveDimension) {
+                                    // Désactiver la dimension miroir - ne consomme pas de mana mais applique un cooldown
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        UUID entityUUID = skillData.mirrorDimensionEntityUUID().get();
+                                        Entity entity = serverLevel.getEntity(entityUUID);
+
+                                        if (entity instanceof fr.cathay.mod.entity.MirrorDimensionEntity mirrorDimension) {
+                                            // Forcer la restauration et la suppression
+                                            mirrorDimension.forceEnd();
+                                            player.displayClientMessage(Component.literal("Dimension Miroir désactivée."), true);
+                                        }
+
+                                        // Nettoyer l'UUID stocké et appliquer le cooldown
+                                        SkillData newSkillData = skillData.clearMirrorDimensionEntity();
+                                        newSkillData = newSkillData.setCooldown(effectId, 12000); // 10 minutes
+                                        player.setData(CathayMod.SKILLS, newSkillData);
+
+                                        if (player instanceof ServerPlayer serverPlayer) {
+                                            PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(newSkillData));
+                                        }
+                                    }
+                                    return;
+                                } else {
+                                    // Activer la dimension miroir - consomme du mana et applique un cooldown
+                                    success = true;
+
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        // Créer la Dimension Miroir centrée sur le joueur
+                                        BlockPos center = player.blockPosition();
+                                        int radius = 50; // Rayon de 50 blocs
+
+                                        fr.cathay.mod.entity.MirrorDimensionEntity mirrorDimension =
+                                            new fr.cathay.mod.entity.MirrorDimensionEntity(player.level(), center, radius, player.getUUID());
+                                        player.level().addFreshEntity(mirrorDimension);
+
+                                        // Stocker l'UUID de l'entité
+                                        SkillData newSkillData = skillData.setMirrorDimensionEntity(mirrorDimension.getUUID());
+                                        player.setData(CathayMod.SKILLS, newSkillData);
+                                        skillData = newSkillData;
+
+                                        if (player instanceof ServerPlayer serverPlayer) {
+                                            PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(newSkillData));
+                                        }
+
+                                        // Effets visuels de création améliorés
+                                        // Particules en cercle au niveau du sol (plus dense)
+                                        for (int i = 0; i < 120; i++) {
+                                            double angle = (i / 120.0) * Math.PI * 2;
+                                            double x = center.getX() + radius * Math.cos(angle);
+                                            double z = center.getZ() + radius * Math.sin(angle);
+
+                                            serverLevel.sendParticles(ParticleTypes.GLOW,
+                                                x, center.getY() + 1, z,
+                                                5, 0.3, 0.8, 0.3, 0.03);
+
+                                            serverLevel.sendParticles(ParticleTypes.END_ROD,
+                                                x, center.getY() + 1, z,
+                                                3, 0.2, 0.5, 0.2, 0.08);
+
+                                            serverLevel.sendParticles(ParticleTypes.ENCHANT,
+                                                x, center.getY() + 1, z,
+                                                2, 0.1, 0.3, 0.1, 0.5);
+                                        }
+
+                                        // Particules verticales montantes en spirale
+                                        for (int i = 0; i < 80; i++) {
+                                            double angle = (i / 80.0) * Math.PI * 4; // Spirale
+                                            double currentRadius = radius * (1 - i / 80.0);
+                                            double x = center.getX() + currentRadius * Math.cos(angle);
+                                            double z = center.getZ() + currentRadius * Math.sin(angle);
+                                            double y = center.getY() + (i / 80.0) * radius;
+
+                                            serverLevel.sendParticles(ParticleTypes.PORTAL,
+                                                x, y, z,
+                                                5, 0.1, 0.1, 0.1, 0.5);
+                                        }
+
+                                        // Explosion de particules au centre
+                                        serverLevel.sendParticles(ParticleTypes.FLASH,
+                                            center.getX(), center.getY() + 1, center.getZ(),
+                                            1, 0, 0, 0, 0);
+
+                                        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
+                                            center.getX(), center.getY() + 1, center.getZ(),
+                                            3, 2, 2, 2, 0);
+
+                                        // Sons mystiques superposés
+                                        serverLevel.playSound(null, center, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.0f, 1.2f);
+                                        serverLevel.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5f, 0.8f);
+                                        serverLevel.playSound(null, center, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.5f, 0.7f);
+
+                                        player.displayClientMessage(Component.literal("Dimension Miroir créée !"), true);
                                     }
                                 }
                             } else {
@@ -720,6 +938,10 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     finalCost = 10.0f;
                                 } else if (effectId.equals(CathayMod.FIREBALL_EFFECT.getId())) {
                                     finalCost = 30.0f;
+                                } else if (effectId.equals(CathayMod.BOLTS_OF_BALTHAKK_EFFECT.getId())) {
+                                    finalCost = 15.0f;
+                                } else if (effectId.equals(CathayMod.CRIMSON_BANDS_EFFECT.getId())) {
+                                    finalCost = 35.0f;
                                 } else if (effectId.equals(CathayMod.CLOAK_OF_FLAMES_EFFECT.getId())) {
                                     finalCost = 40.0f;
                                 } else if (effectId.equals(CathayMod.DRAGON_BREATH_EFFECT.getId())) {
@@ -728,6 +950,8 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     finalCost = 0.0f; // Pas de coût initial, consomme pendant la canalisation
                                 } else if (effectId.equals(CathayMod.STORM_EFFECT.getId())) {
                                     finalCost = 40.0f; // Coût élevé pour une zone d'effet
+                                } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
+                                    finalCost = 150.0f; // Coût très élevé pour sauvegarder/restaurer une zone
                                 }
                                 ManaData newManaData = manaData.subtract(finalCost);
                                 player.setData(CathayMod.MANA, newManaData);
@@ -746,6 +970,10 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     cooldown = 20; // 1 seconde
                                 } else if (effectId.equals(CathayMod.FIREBALL_EFFECT.getId())) {
                                     cooldown = 100; // 5 secondes
+                                } else if (effectId.equals(CathayMod.BOLTS_OF_BALTHAKK_EFFECT.getId())) {
+                                    cooldown = 60; // 3 secondes
+                                } else if (effectId.equals(CathayMod.CRIMSON_BANDS_EFFECT.getId())) {
+                                    cooldown = 200; // 10 secondes
                                 } else if (effectId.equals(CathayMod.CLOAK_OF_FLAMES_EFFECT.getId())) {
                                     cooldown = 600; // 30 secondes
                                 } else if (effectId.equals(CathayMod.DRAGON_BREATH_EFFECT.getId())) {
@@ -754,6 +982,8 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     cooldown = 0; // Pas de cooldown initial, géré à l'arrêt de la canalisation
                                 } else if (effectId.equals(CathayMod.STORM_EFFECT.getId())) {
                                     cooldown = 400; // 20 secondes
+                                } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
+                                    cooldown = 0; // Pas de cooldown à l'activation, seulement à la désactivation
                                 }
                                 SkillData newSkillData = skillData.setCooldown(effectId, cooldown);
                                 player.setData(CathayMod.SKILLS, newSkillData);

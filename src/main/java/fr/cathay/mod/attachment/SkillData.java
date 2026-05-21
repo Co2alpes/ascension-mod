@@ -12,8 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, ResourceLocation> bindings, Map<ResourceLocation, Integer> cooldowns, SkillTicks ticks, boolean isMeditating, boolean isCombatFocusActive, boolean isFlyingSwordActive, Optional<ResourceLocation> channelingSkill, boolean isLightningStrikeActive, Optional<UUID> lightningStrikeTargetUUID, int lightningStrikeTicks) {
-    public static final SkillData EMPTY = new SkillData(new ArrayList<>(), new HashMap<>(), new HashMap<>(), SkillTicks.EMPTY, false, false, false, Optional.empty(), false, Optional.empty(), 0);
+public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, ResourceLocation> bindings, Map<ResourceLocation, Integer> cooldowns, SkillTicks ticks, boolean isMeditating, boolean isCombatFocusActive, boolean isFlyingSwordActive, Optional<ResourceLocation> channelingSkill, boolean isLightningStrikeActive, Optional<UUID> lightningStrikeTargetUUID, int lightningStrikeTicks, Optional<UUID> mirrorDimensionEntityUUID) {
+    public static final SkillData EMPTY = new SkillData(new ArrayList<>(), new HashMap<>(), new HashMap<>(), SkillTicks.EMPTY, false, false, false, Optional.empty(), false, Optional.empty(), 0, Optional.empty());
     
     public static final Codec<SkillData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.listOf().fieldOf("learnedSkills").forGetter(SkillData::learnedSkills),
@@ -30,12 +30,14 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
             ResourceLocation.CODEC.optionalFieldOf("channelingSkill").forGetter(SkillData::channelingSkill),
             Codec.BOOL.optionalFieldOf("isLightningStrikeActive", false).forGetter(SkillData::isLightningStrikeActive),
             Codec.STRING.optionalFieldOf("lightningStrikeTargetUUID").forGetter(data -> data.lightningStrikeTargetUUID().map(UUID::toString)),
-            Codec.INT.optionalFieldOf("lightningStrikeTicks", 0).forGetter(SkillData::lightningStrikeTicks)
-    ).apply(instance, (learned, bindings, cooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, targetUUID, lightningTicks) -> {
+            Codec.INT.optionalFieldOf("lightningStrikeTicks", 0).forGetter(SkillData::lightningStrikeTicks),
+            Codec.STRING.optionalFieldOf("mirrorDimensionEntityUUID").forGetter(data -> data.mirrorDimensionEntityUUID().map(UUID::toString))
+    ).apply(instance, (learned, bindings, cooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, targetUUID, lightningTicks, mirrorDimensionUUID) -> {
         Map<Integer, ResourceLocation> intMap = new HashMap<>();
         bindings.forEach((k, v) -> intMap.put(Integer.parseInt(k), v));
         Optional<UUID> uuid = targetUUID.map(UUID::fromString);
-        return new SkillData(learned, intMap, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, uuid, lightningTicks);
+        Optional<UUID> mirrorUUID = mirrorDimensionUUID.map(UUID::fromString);
+        return new SkillData(learned, intMap, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, uuid, lightningTicks, mirrorUUID);
     }));
 
     public boolean hasSkill(MobEffect effect) {
@@ -48,28 +50,28 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
         if (id != null && !learnedSkills.contains(id)) {
             List<ResourceLocation> newList = new ArrayList<>(learnedSkills);
             newList.add(id);
-            return new SkillData(newList, new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+            return new SkillData(newList, new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
         }
         return this;
     }
 
     public SkillData setLightningStrikeActive(boolean active) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, active, active ? lightningStrikeTargetUUID : Optional.empty(), active ? 100 : 0);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, active, active ? lightningStrikeTargetUUID : Optional.empty(), active ? 100 : 0, mirrorDimensionEntityUUID);
     }
 
     public SkillData setLightningStrikeTarget(UUID targetUUID) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, Optional.ofNullable(targetUUID), lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, Optional.ofNullable(targetUUID), lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData tickLightningStrike() {
         if (!isLightningStrikeActive || lightningStrikeTicks <= 0) return this;
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks - 1);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks - 1, mirrorDimensionEntityUUID);
     }
 
     public SkillData bind(int slot, ResourceLocation effectId) {
         Map<Integer, ResourceLocation> newBindings = new HashMap<>(bindings);
         newBindings.put(slot, effectId);
-        return new SkillData(new ArrayList<>(learnedSkills), newBindings, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), newBindings, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public int getCooldown(ResourceLocation effectId) {
@@ -83,84 +85,84 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
         } else {
             newCooldowns.remove(effectId);
         }
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startCombo(int targetId, int totalTicks) {
         return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
             new SkillTicks(totalTicks, targetId, ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startPlumBlossom(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), totalTicks, ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), totalTicks, ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startMultiStrike(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), totalTicks, ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), totalTicks, ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startMultiFistStrike(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), totalTicks, ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), totalTicks, ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startSwordReinforcement(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), totalTicks, ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), totalTicks, ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startFistReinforcement(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), totalTicks, ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), totalTicks, ticks.meditationTicks(), ticks.channelingTicks(), ticks.dragonBreathTicks()),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData startDragonBreath(int totalTicks) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), 
-            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), totalTicks), 
-            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns),
+            new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks(), totalTicks),
+            isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData setMeditating(boolean meditating) {
         SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), meditating ? ticks.meditationTicks() : 0, ticks.channelingTicks(), ticks.dragonBreathTicks());
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, meditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, meditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData tickMeditation() {
         if (!isMeditating) return this;
         SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks() + 1, ticks.channelingTicks(), ticks.dragonBreathTicks());
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData resetMeditationTicks() {
         SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), 0, ticks.channelingTicks(), ticks.dragonBreathTicks());
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData setCombatFocusActive(boolean active) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, active, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, active, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData setFlyingSwordActive(boolean active) {
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, active, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, active, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData setChanneling(ResourceLocation effectId) {
         SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), 0, ticks.dragonBreathTicks());
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, Optional.ofNullable(effectId), isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, Optional.ofNullable(effectId), isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData tickChanneling() {
         if (channelingSkill.isEmpty()) return this;
         SkillTicks newTicks = new SkillTicks(ticks.comboTicks(), ticks.comboTargetId(), ticks.plumBlossomTicks(), ticks.multiStrikeTicks(), ticks.multiFistStrikeTicks(), ticks.swordReinforcementTicks(), ticks.fistReinforcementTicks(), ticks.meditationTicks(), ticks.channelingTicks() + 1, ticks.dragonBreathTicks());
-        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+        return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), newTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
     }
 
     public SkillData tickCooldowns() {
@@ -179,7 +181,7 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
         if (nextTicks != ticks) changed = true;
 
         if (changed) {
-            return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, nextTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks);
+            return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), newCooldowns, nextTicks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
         }
         return this;
     }
@@ -195,4 +197,16 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
     public int meditationTicks() { return ticks.meditationTicks(); }
     public int channelingTicks() { return ticks.channelingTicks(); }
     public int dragonBreathTicks() { return ticks.dragonBreathTicks(); }
+
+    public SkillData setMirrorDimensionEntity(UUID entityUUID) {
+        return new SkillData(learnedSkills, bindings, cooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, Optional.of(entityUUID));
+    }
+
+    public SkillData clearMirrorDimensionEntity() {
+        return new SkillData(learnedSkills, bindings, cooldowns, ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, Optional.empty());
+    }
+
+    public boolean hasMirrorDimension() {
+        return mirrorDimensionEntityUUID.isPresent();
+    }
 }

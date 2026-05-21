@@ -137,6 +137,11 @@ public class CathayMod {
     public static final DeferredHolder<MobEffect, MobEffect> WITHER_GRASP_EFFECT = MOB_EFFECTS.register("wither_grasp", fr.cathay.mod.effect.WitherGraspEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> TORNADO_EFFECT = MOB_EFFECTS.register("tornado", fr.cathay.mod.effect.TornadoEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> LIGHTNING_CHAIN_EFFECT = MOB_EFFECTS.register("lightning_chain", fr.cathay.mod.effect.LightningChainEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> CLONE_EFFECT = MOB_EFFECTS.register("clone", fr.cathay.mod.effect.CloneEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> BOLTS_OF_BALTHAKK_EFFECT = MOB_EFFECTS.register("bolts_of_balthakk", fr.cathay.mod.effect.BoltsOfBalthakkEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> CRIMSON_BANDS_EFFECT = MOB_EFFECTS.register("crimson_bands", fr.cathay.mod.effect.CrimsonBandsEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> MIRROR_DIMENSION_EFFECT = MOB_EFFECTS.register("mirror_dimension", fr.cathay.mod.effect.MirrorDimensionEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> ASTRAL_PROJECTION_EFFECT = MOB_EFFECTS.register("astral_projection", fr.cathay.mod.effect.AstralProjectionEffect::new);
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
 
@@ -194,6 +199,26 @@ public class CathayMod {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.LightningChainEntity>> LIGHTNING_CHAIN_ENTITY = ENTITY_TYPES.register("lightning_chain",
             () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.LightningChainEntity>of(fr.cathay.mod.entity.LightningChainEntity::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(10).build("lightning_chain"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.CloneEntity>> CLONE_ENTITY = ENTITY_TYPES.register("clone",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.CloneEntity>of(fr.cathay.mod.entity.CloneEntity::new, net.minecraft.world.entity.MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F).clientTrackingRange(10).build("clone"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.BoltsOfBalthakkEntity>> BOLTS_OF_BALTHAKK_ENTITY = ENTITY_TYPES.register("bolts_of_balthakk",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.BoltsOfBalthakkEntity>of(fr.cathay.mod.entity.BoltsOfBalthakkEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).build("bolts_of_balthakk"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.CrimsonBandsEntity>> CRIMSON_BANDS_ENTITY = ENTITY_TYPES.register("crimson_bands",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.CrimsonBandsEntity>of(fr.cathay.mod.entity.CrimsonBandsEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(10).build("crimson_bands"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.MirrorDimensionEntity>> MIRROR_DIMENSION_ENTITY = ENTITY_TYPES.register("mirror_dimension",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.MirrorDimensionEntity>of(fr.cathay.mod.entity.MirrorDimensionEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.0F, 1.0F).clientTrackingRange(128).updateInterval(2).build("mirror_dimension"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.AstralBodyEntity>> ASTRAL_BODY_ENTITY = ENTITY_TYPES.register("astral_body",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.AstralBodyEntity>of(fr.cathay.mod.entity.AstralBodyEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.6F, 1.8F).clientTrackingRange(64).updateInterval(3).build("astral_body"));
 
     public static final KeyMapping SKILL_MENU_KEY = new KeyMapping(
             "key.cathaymod.skill_menu",
@@ -329,6 +354,16 @@ public class CathayMod {
             () -> new SkillBookItem(TORNADO_EFFECT, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<SkillBookItem> LIGHTNING_CHAIN_SKILL_BOOK = ITEMS.register("lightning_chain_skill_book",
             () -> new SkillBookItem(LIGHTNING_CHAIN_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> CLONE_SKILL_BOOK = ITEMS.register("clone_skill_book",
+            () -> new SkillBookItem(CLONE_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> BOLTS_OF_BALTHAKK_SKILL_BOOK = ITEMS.register("bolts_of_balthakk_skill_book",
+            () -> new SkillBookItem(BOLTS_OF_BALTHAKK_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> CRIMSON_BANDS_SKILL_BOOK = ITEMS.register("crimson_bands_skill_book",
+            () -> new SkillBookItem(CRIMSON_BANDS_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> MIRROR_DIMENSION_SKILL_BOOK = ITEMS.register("mirror_dimension_skill_book",
+            () -> new SkillBookItem(MIRROR_DIMENSION_EFFECT, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SkillBookItem> ASTRAL_PROJECTION_SKILL_BOOK = ITEMS.register("astral_projection_skill_book",
+            () -> new SkillBookItem(ASTRAL_PROJECTION_EFFECT, new Item.Properties().stacksTo(1)));
 
     public static final DeferredItem<PillItem> MANA_PILL = ITEMS.register("mana_pill",
             () -> new PillItem(new Item.Properties(), "item.cathaymod.mana_pill.desc", PillItem::manaEffect));
@@ -380,6 +415,11 @@ public class CathayMod {
                 output.accept(WITHER_GRASP_SKILL_BOOK.get());
                 output.accept(TORNADO_SKILL_BOOK.get());
                 output.accept(LIGHTNING_CHAIN_SKILL_BOOK.get());
+                output.accept(CLONE_SKILL_BOOK.get());
+                output.accept(BOLTS_OF_BALTHAKK_SKILL_BOOK.get());
+                output.accept(CRIMSON_BANDS_SKILL_BOOK.get());
+                output.accept(MIRROR_DIMENSION_SKILL_BOOK.get());
+                output.accept(ASTRAL_PROJECTION_SKILL_BOOK.get());
                 output.accept(MANA_PILL.get());
                 output.accept(CULTIVATION_PILL.get());
                 output.accept(ALCHEMY_FURNACE_ITEM.get());
@@ -532,6 +572,14 @@ public class CathayMod {
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
+    @EventBusSubscriber(modid = CathayMod.MODID, bus = EventBusSubscriber.Bus.MOD)
+    static class ModEvents {
+        @SubscribeEvent
+        static void onEntityAttributeCreation(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
+            event.put(CLONE_ENTITY.get(), fr.cathay.mod.entity.CloneEntity.createAttributes().build());
+        }
+    }
+
     @EventBusSubscriber(modid = CathayMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     static class ClientModEvents {
         @SubscribeEvent
@@ -552,6 +600,11 @@ public class CathayMod {
             event.registerEntityRenderer(WITHER_GRASP_ENTITY.get(), fr.cathay.mod.client.renderer.WitherGraspRenderer::new);
             event.registerEntityRenderer(TORNADO_ENTITY.get(), fr.cathay.mod.client.renderer.TornadoRenderer::new);
             event.registerEntityRenderer(LIGHTNING_CHAIN_ENTITY.get(), fr.cathay.mod.client.renderer.LightningChainRenderer::new);
+            event.registerEntityRenderer(CLONE_ENTITY.get(), fr.cathay.mod.client.renderer.CloneRenderer::new);
+            event.registerEntityRenderer(BOLTS_OF_BALTHAKK_ENTITY.get(), fr.cathay.mod.client.renderer.BoltsOfBalthakkRenderer::new);
+            event.registerEntityRenderer(CRIMSON_BANDS_ENTITY.get(), fr.cathay.mod.client.renderer.CrimsonBandsRenderer::new);
+            event.registerEntityRenderer(MIRROR_DIMENSION_ENTITY.get(), fr.cathay.mod.client.renderer.MirrorDimensionRenderer::new);
+            event.registerEntityRenderer(ASTRAL_BODY_ENTITY.get(), fr.cathay.mod.client.renderer.AstralBodyRenderer::new);
         }
 
         @SubscribeEvent

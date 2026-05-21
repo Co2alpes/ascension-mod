@@ -79,6 +79,13 @@ Accessibles à tous les cultivateurs ayant atteint le rang requis.
 - **Chaîne d'Éclairs (Projectile)** : Lance un éclair qui saute automatiquement jusqu'à 5 cibles (portée de saut : 8 blocs). Les dégâts diminuent de 20% à chaque saut (4 HP de base, minimum 30%). N'affecte jamais le lanceur. (Coût : 25 Mana + 10s de cooldown).
 - **Serre de la Nuit (ULTIME)** : Invoque une zone maudite massive de 20 blocs de rayon pendant 10 secondes. Des mains spectrales sortent du sol pour agripper les victimes. Applique Wither IV, Ralentissement III, Faiblesse III, Ténèbres et inflige 6 HP/s. Effet visuel de doigts sombres et d'âmes tourmentées. (Coût : 80 Mana + 60s de cooldown).
 
+### 🔮 Domaine Mystique
+- **Clone (Invocation)** : Crée un clone du lanceur pendant 30 secondes. Le clone attaque automatiquement les ennemis proches (portée : 16 blocs) et possède 50% des statistiques du lanceur (santé, dégâts, armure). Il copie visuellement le joueur avec transparence et particules magiques. (Coût : 50 Mana + 60s de cooldown).
+- **Éclairs de Balthakk (Projectile)** : Lance un éclair mystique doré qui traverse les ennemis et ignore l'armure. Inflige 8 HP de dégâts avec effet visuel d'énergie mystique dorée. (Coût : 35 Mana + 8s de cooldown).
+- **Bandes Cramoises de Cyttorak (Contrôle)** : Projette des bandes mystiques rouges qui immobilisent la cible pendant 5 secondes. La cible subit Lenteur IV et ne peut ni bouger ni attaquer. Effet visuel de bandes rouges enroulées. (Coût : 40 Mana + 15s de cooldown).
+- **Dimension Miroir (Zone Ascendant)** : Crée une sphère dorée de 30 blocs de rayon pendant 30 secondes. À l'intérieur, le temps semble suspendu avec particules mystiques intenses. Les ennemis subissent Lenteur III et Faiblesse II. Visuellement spectaculaire avec sphère lumineuse et particules dorées continues. (Coût : 100 Mana + 10 minutes de cooldown à la désactivation).
+- **Projection Astrale (ULTIME)** : Le corps physique reste sur place tandis que l'esprit explore en mode spectateur. L'esprit est invincible mais ne peut interagir avec le monde. Plus on s'éloigne du corps, plus la consommation de mana augmente. Le corps physique reste visible et vulnérable. (Coût : Variable selon distance).
+
 ### ⚙️ Gestion
 - **Touche K** : Ouvrir le menu des compétences.
 - **Touches V et B** : Utiliser les compétences liées.
