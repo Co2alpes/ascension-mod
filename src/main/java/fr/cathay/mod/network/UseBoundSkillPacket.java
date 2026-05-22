@@ -74,10 +74,31 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
             Player player = context.player();
             SkillData skillData = player.getData(CathayMod.SKILLS);
             ResourceLocation effectId = skillData.bindings().get(slot);
-            
+
             if (effectId != null) {
                 MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
                 if (effect != null && skillData.hasSkill(effect)) {
+                    // Si le joueur est en projection astrale, seul le sort de projection astrale peut être utilisé
+                    if (player.hasEffect(CathayMod.ASTRAL_PROJECTION_EFFECT)) {
+                        if (!effectId.equals(CathayMod.ASTRAL_PROJECTION_EFFECT.getId())) {
+                            player.displayClientMessage(Component.literal("Impossible d'utiliser ce pouvoir en projection astrale !"), true);
+                            return;
+                        }
+                    }
+                    // Gestion du Vol de la Cape de Lévitation (Toggle)
+                    if (effectId.equals(CathayMod.CLOAK_FLIGHT_EFFECT.getId())) {
+                        // Vérifier que le joueur porte la Cape de Lévitation
+                        ItemStack chestStack = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                        if (!chestStack.isEmpty() && chestStack.getItem() instanceof fr.cathay.mod.item.CloakOfLevitationItem cloak) {
+                            // Toggle l'état actif de la cape
+                            boolean currentlyActive = cloak.isActive(chestStack);
+                            cloak.toggle(player, chestStack, !currentlyActive);
+                        } else {
+                            player.displayClientMessage(Component.literal("Vous devez porter la Cape de Lévitation !"), true);
+                        }
+                        return;
+                    }
+
                     // Gestion de la Concentration de combat (Toggle)
                     if (effectId.equals(CathayMod.COMBAT_FOCUS_EFFECT.getId())) {
                         boolean nowActive = !skillData.isCombatFocusActive();
@@ -128,7 +149,7 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                     float cost = 20.0f; // Coût fixe pour l'exemple
 
                         if (skillData.getCooldown(effectId) > 0) {
-                            player.displayClientMessage(Component.literal("Compétence en recharge ! (" + (skillData.getCooldown(effectId) / 20 + 1) + "s)"), true);
+                            // Cooldown actif, ne rien faire
                             return;
                         }
 
@@ -805,6 +826,82 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                         serverLevel.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 50, 0.5, 1.0, 0.5, 0.1);
                                     }
                                 }
+                            } else if (effectId.equals(CathayMod.ASTRAL_PROJECTION_EFFECT.getId())) {
+                                // Gestion de la Projection Astrale (Toggle)
+                                success = true;
+
+                                if (player.hasEffect(CathayMod.ASTRAL_PROJECTION_EFFECT)) {
+                                    // Désactiver la projection astrale
+                                    if (!player.level().isClientSide && player instanceof ServerPlayer serverPlayer) {
+                                        // Trouver et supprimer le corps astral
+                                        List<fr.cathay.mod.entity.AstralBodyEntity> astralBodies = player.level().getEntitiesOfClass(
+                                            fr.cathay.mod.entity.AstralBodyEntity.class,
+                                            player.getBoundingBox().inflate(200.0),
+                                            body -> body.getOwnerUUID() != null && body.getOwnerUUID().equals(player.getUUID())
+                                        );
+
+                                        if (!astralBodies.isEmpty()) {
+                                            fr.cathay.mod.entity.AstralBodyEntity astralBody = astralBodies.get(0);
+
+                                            // Téléporter le joueur au corps
+                                            serverPlayer.teleportTo(astralBody.getX(), astralBody.getY(), astralBody.getZ());
+                                            serverPlayer.setYRot(astralBody.getYRot());
+                                            serverPlayer.setXRot(astralBody.getXRot());
+
+                                            // Supprimer le corps astral
+                                            astralBody.discard();
+                                        }
+
+                                        // Restaurer le mode de jeu précédent (Survival par défaut)
+                                        serverPlayer.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+
+                                        player.removeEffect(CathayMod.ASTRAL_PROJECTION_EFFECT);
+                                        player.displayClientMessage(Component.literal("Retour au corps physique."), true);
+
+                                        // Effets visuels de retour
+                                        if (player.level() instanceof ServerLevel serverLevel) {
+                                            serverLevel.sendParticles(ParticleTypes.PORTAL,
+                                                player.getX(), player.getY() + 1.0, player.getZ(),
+                                                30, 0.5, 1.0, 0.5, 0.05);
+                                        }
+
+                                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                            SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.5f, 1.5f);
+                                    }
+                                } else {
+                                    // Activer la projection astrale
+                                    if (!player.level().isClientSide && player instanceof ServerPlayer serverPlayer) {
+                                        // Créer le corps astral inerte à la position actuelle
+                                        fr.cathay.mod.entity.AstralBodyEntity astralBody =
+                                            new fr.cathay.mod.entity.AstralBodyEntity(player.level(), player);
+                                        astralBody.setPos(player.getX(), player.getY(), player.getZ());
+                                        astralBody.setYRot(player.getYRot());
+                                        astralBody.setXRot(player.getXRot());
+                                        player.level().addFreshEntity(astralBody);
+
+                                        // Passer en mode spectateur
+                                        serverPlayer.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+
+                                        // Appliquer l'effet (durée infinie jusqu'à désactivation manuelle)
+                                        player.addEffect(new MobEffectInstance(CathayMod.ASTRAL_PROJECTION_EFFECT,
+                                            Integer.MAX_VALUE, 0, false, false, true));
+
+                                        player.displayClientMessage(Component.literal("Projection Astrale activée !"), true);
+
+                                        // Effets visuels
+                                        if (player.level() instanceof ServerLevel serverLevel) {
+                                            serverLevel.sendParticles(ParticleTypes.SOUL,
+                                                player.getX(), player.getY() + 1.0, player.getZ(),
+                                                50, 0.5, 1.0, 0.5, 0.1);
+                                            serverLevel.sendParticles(ParticleTypes.ENCHANT,
+                                                player.getX(), player.getY() + 1.0, player.getZ(),
+                                                30, 0.3, 0.8, 0.3, 0.05);
+                                        }
+
+                                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                            SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 1.0f, 1.5f);
+                                    }
+                                }
                             } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
                                 // Gestion de la Dimension Miroir (Toggle)
                                 // Vérifier si une dimension existe réellement
@@ -918,6 +1015,141 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                         player.displayClientMessage(Component.literal("Dimension Miroir créée !"), true);
                                     }
                                 }
+                            } else if (effectId.equals(CathayMod.TIME_RESTORATION_EFFECT.getId())) {
+                                // Gestion de la Restauration Temporelle (Toggle)
+                                // Chercher une zone active dans le monde
+                                boolean hasActiveZone = false;
+                                fr.cathay.mod.entity.TimeRestorationZoneEntity existingZone = null;
+
+                                if (player.level() instanceof ServerLevel serverLevel) {
+                                    for (Entity entity : serverLevel.getAllEntities()) {
+                                        if (entity instanceof fr.cathay.mod.entity.TimeRestorationZoneEntity zone &&
+                                            zone.getOwnerUUID() != null && zone.getOwnerUUID().equals(player.getUUID())) {
+                                            hasActiveZone = true;
+                                            existingZone = zone;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (hasActiveZone && existingZone != null && existingZone.canRestore()) {
+                                    // Désactiver et restaurer la zone - ne consomme pas de mana mais applique un cooldown
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        existingZone.restoreBlockStates();
+                                        player.displayClientMessage(Component.literal("Zone restaurée à son état initial !"), true);
+                                    }
+                                    return;
+                                } else if (hasActiveZone) {
+                                    player.displayClientMessage(Component.literal("La zone n'est pas encore prête à être restaurée."), true);
+                                    return;
+                                } else {
+                                    // Activer la zone - consomme du mana, pas de cooldown à l'activation
+                                    success = true;
+
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        // Créer la zone de restauration temporelle
+                                        fr.cathay.mod.entity.TimeRestorationZoneEntity zone = new fr.cathay.mod.entity.TimeRestorationZoneEntity(player.level(), player);
+                                        player.level().addFreshEntity(zone);
+
+                                        player.displayClientMessage(Component.literal("Zone de Restauration Temporelle créée !"), true);
+                                    }
+                                }
+                            } else if (effectId.equals(CathayMod.PERSONAL_TIME_REWIND_EFFECT.getId())) {
+                                // Gestion du Retour dans le Passé Personnel (Toggle)
+                                if (player.hasEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT)) {
+                                    // Désactiver et restaurer maintenant - ne consomme pas de mana mais applique un cooldown
+                                    net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+
+                                    if (data.contains("TimeRewindX") && data.contains("TimeRewindY") &&
+                                        data.contains("TimeRewindZ") && data.contains("TimeRewindHealth")) {
+
+                                        // Restaurer la santé
+                                        float savedHealth = data.getFloat("TimeRewindHealth");
+                                        player.setHealth(savedHealth);
+
+                                        // Téléporter à la position sauvegardée
+                                        double x = data.getDouble("TimeRewindX");
+                                        double y = data.getDouble("TimeRewindY");
+                                        double z = data.getDouble("TimeRewindZ");
+                                        player.teleportTo(x, y, z);
+
+                                        // Effets visuels et sonores
+                                        if (player.level() instanceof ServerLevel serverLevel) {
+                                            serverLevel.sendParticles(ParticleTypes.GLOW,
+                                                x, y + 1, z,
+                                                100, 0.5, 1.0, 0.5, 0.2);
+                                            serverLevel.sendParticles(ParticleTypes.END_ROD,
+                                                x, y + 1, z,
+                                                50, 0.3, 0.8, 0.3, 0.1);
+                                            serverLevel.sendParticles(ParticleTypes.FLASH,
+                                                x, y + 1, z,
+                                                1, 0, 0, 0, 0);
+
+                                            player.level().playSound(null, x, y, z,
+                                                SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.5f, 1.2f);
+                                        }
+
+                                        player.displayClientMessage(Component.literal("Retour dans le passé activé !"), true);
+                                    }
+
+                                    // Retirer l'effet et nettoyer les données
+                                    player.removeEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT);
+                                    data.remove("TimeRewindX");
+                                    data.remove("TimeRewindY");
+                                    data.remove("TimeRewindZ");
+                                    data.remove("TimeRewindHealth");
+
+                                    // Appliquer un cooldown
+                                    SkillData newSkillData = skillData.setCooldown(effectId, 1200); // 1 minute
+                                    player.setData(CathayMod.SKILLS, newSkillData);
+                                    if (player instanceof ServerPlayer serverPlayer) {
+                                        PacketDistributor.sendToPlayer(serverPlayer, new SyncSkillsPacket(newSkillData));
+                                    }
+
+                                    return;
+                                } else {
+                                    // Activer le retour dans le passé - consomme du mana
+                                    success = true;
+
+                                    // Sauvegarder la position et les PV actuels
+                                    net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+                                    data.putDouble("TimeRewindX", player.getX());
+                                    data.putDouble("TimeRewindY", player.getY());
+                                    data.putDouble("TimeRewindZ", player.getZ());
+                                    data.putFloat("TimeRewindHealth", player.getHealth());
+
+                                    // Appliquer l'effet (durée infinie, géré par la consommation de mana)
+                                    player.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), -1, 0, false, false, true));
+
+                                    player.displayClientMessage(Component.literal("Point de retour dans le temps enregistré !"), true);
+
+                                    // Effets visuels
+                                    if (player.level() instanceof ServerLevel serverLevel) {
+                                        serverLevel.sendParticles(ParticleTypes.GLOW,
+                                            player.getX(), player.getY() + 1, player.getZ(),
+                                            50, 0.5, 1.0, 0.5, 0.1);
+                                        serverLevel.sendParticles(ParticleTypes.END_ROD,
+                                            player.getX(), player.getY() + 1, player.getZ(),
+                                            30, 0.3, 0.8, 0.3, 0.05);
+
+                                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                            SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.5f);
+                                    }
+                                }
+                            } else if (effectId.equals(CathayMod.TEMPORAL_MANIPULATION_EFFECT.getId())) {
+                                // Manipulation Temporelle : vérifier si déjà en cours de charge
+                                if (player.hasEffect(CathayMod.TEMPORAL_MANIPULATION_EFFECT)) {
+                                    // Déjà en charge : forcer l'activation immédiate
+                                    net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+                                    data.putBoolean("TemporalManipForceActivate", true);
+                                    player.displayClientMessage(Component.literal("Activation immédiate !"), true);
+                                    success = true;
+                                } else {
+                                    // Démarrer la charge : 2 secondes maximum
+                                    success = true;
+                                    player.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), 40, 0, false, false, true));
+                                    player.displayClientMessage(Component.literal("Manipulation Temporelle en cours..."), true);
+                                }
                             } else {
                                 // Activer l'effet standard (10 secondes = 200 ticks)
                                 player.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), 200, 0, false, false, true));
@@ -952,6 +1184,12 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     finalCost = 40.0f; // Coût élevé pour une zone d'effet
                                 } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
                                     finalCost = 150.0f; // Coût très élevé pour sauvegarder/restaurer une zone
+                                } else if (effectId.equals(CathayMod.TIME_RESTORATION_EFFECT.getId())) {
+                                    finalCost = 50.0f; // Coût pour créer la zone de restauration
+                                } else if (effectId.equals(CathayMod.PERSONAL_TIME_REWIND_EFFECT.getId())) {
+                                    finalCost = 30.0f; // Coût initial pour enregistrer le point de retour
+                                } else if (effectId.equals(CathayMod.TEMPORAL_MANIPULATION_EFFECT.getId())) {
+                                    finalCost = 0.0f; // Pas de coût initial, consommé après la charge (40 mana)
                                 }
                                 ManaData newManaData = manaData.subtract(finalCost);
                                 player.setData(CathayMod.MANA, newManaData);
@@ -984,6 +1222,12 @@ public record UseBoundSkillPacket(int slot) implements CustomPacketPayload {
                                     cooldown = 400; // 20 secondes
                                 } else if (effectId.equals(CathayMod.MIRROR_DIMENSION_EFFECT.getId())) {
                                     cooldown = 0; // Pas de cooldown à l'activation, seulement à la désactivation
+                                } else if (effectId.equals(CathayMod.TIME_RESTORATION_EFFECT.getId())) {
+                                    cooldown = 0; // Pas de cooldown à l'activation, seulement à la désactivation
+                                } else if (effectId.equals(CathayMod.PERSONAL_TIME_REWIND_EFFECT.getId())) {
+                                    cooldown = 0; // Pas de cooldown à l'activation, seulement à la désactivation/mort
+                                } else if (effectId.equals(CathayMod.TEMPORAL_MANIPULATION_EFFECT.getId())) {
+                                    cooldown = 400; // 20 secondes
                                 }
                                 SkillData newSkillData = skillData.setCooldown(effectId, cooldown);
                                 player.setData(CathayMod.SKILLS, newSkillData);

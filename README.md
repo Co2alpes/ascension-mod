@@ -86,6 +86,30 @@ Accessibles à tous les cultivateurs ayant atteint le rang requis.
 - **Dimension Miroir (Zone Ascendant)** : Crée une sphère dorée de 30 blocs de rayon pendant 30 secondes. À l'intérieur, le temps semble suspendu avec particules mystiques intenses. Les ennemis subissent Lenteur III et Faiblesse II. Visuellement spectaculaire avec sphère lumineuse et particules dorées continues. (Coût : 100 Mana + 10 minutes de cooldown à la désactivation).
 - **Projection Astrale (ULTIME)** : Le corps physique reste sur place tandis que l'esprit explore en mode spectateur. L'esprit est invincible mais ne peut interagir avec le monde. Plus on s'éloigne du corps, plus la consommation de mana augmente. Le corps physique reste visible et vulnérable. (Coût : Variable selon distance).
 
+## 🎭 Artefacts Mystiques
+
+Le mod introduit deux artefacts légendaires inspirés de la sorcellerie mystique, chacun avec des pouvoirs uniques liés au temps et à l'espace.
+
+### 🧣 Cape de Lévitation (Cloak of Levitation)
+Artefact équipé dans le slot de plastron. Activer/désactiver avec **Shift + Clic Droit**.
+- **Pouvoir 1 : Vol** : Permet un vol libre et fluide semblable au mode créatif. Consomme 2 Mana/s pendant le vol.
+- **Capacité** : Durabilité équivalente à un plastron de diamant.
+
+### 👁️ Œil d'Agamotto (Eye of Agamotto)
+Artefact équipé dans le slot de casque. Activer/désactiver avec **Shift + Clic Droit**. Chaque pouvoir se sélectionne avec la touche **K**.
+- **Pouvoir 1 : Zone de Restauration Temporelle** : Crée une zone de 10 blocs de rayon pendant 30 secondes. À l'intérieur, les alliés reçoivent Régénération III et les ennemis subissent 3 HP/s avec des particules vertes de restauration temporelle. (Coût : 80 Mana + 60s de cooldown).
+- **Pouvoir 2 : Retour Temporel Personnel** : Sauvegarde automatiquement votre position, santé et nourriture toutes les 5 secondes. À l'activation, vous êtes instantanément restauré à l'état d'il y a 5 secondes (position, santé, nourriture). Effet visuel de remontée du temps avec particules dorées. (Coût : 50 Mana + 30s de cooldown).
+- **Pouvoir 3 : Manipulation Temporelle** :
+  - Maintenez **Ctrl** pour charger l'accélération du temps (3 stades : Faible/Moyen/Fort selon durée de maintien).
+  - Maintenez **Shift** pour charger le rajeunissement (3 stades également).
+  - Relâcher la touche verrouille le stade et le mode choisi.
+  - Appuyez sur **K** pour activer l'effet dans un rayon de 10 blocs.
+  - **Accélération** : Vieillit les entités (bébés → adultes), fait pousser les cultures, transforme les blocs (Pierre → Deepslate → Charbon → Fer → Or → Diamant, Herbe → Arbre mort, etc.).
+  - **Rajeunissement** : Inverse le processus (adultes → bébés, régression des cultures et des blocs).
+  - L'intensité dépend du stade (1 = 1 étape, 2 = 2 étapes, 3 = 3 étapes de transformation).
+  - (Coût : 40 Mana).
+- **Capacité** : Durabilité équivalente à un casque de diamant.
+
 ### ⚙️ Gestion
 - **Touche K** : Ouvrir le menu des compétences.
 - **Touches V et B** : Utiliser les compétences liées.

@@ -74,6 +74,12 @@
   "effect.cathaymod.mirror_dimension": "Dimension Miroir",
   "item.cathaymod.astral_projection_skill_book": "Livre de Compétence : Projection Astrale",
   "effect.cathaymod.astral_projection": "Projection Astrale",
+  "item.cathaymod.cloak_of_levitation": "Cape de Lévitation",
+  "effect.cathaymod.cloak_flight": "Envol Mystique",
+  "item.cathaymod.eye_of_agamotto": "u0152il d'Agamotto",
+  "effect.cathaymod.time_restoration": "Restauration Temporelle",
+  "effect.cathaymod.personal_time_rewind": "Retour dans le Passé Personnel",
+  "effect.cathaymod.temporal_manipulation": "Manipulation Temporelle",
 
   "item.cathaymod.mana_pill": "Pilule de Mana",
   "item.cathaymod.cultivation_pill": "Pilule de Cultivation",

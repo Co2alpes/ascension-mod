@@ -35,6 +35,68 @@ import net.minecraft.world.level.block.state.BlockState;
 public class ManaEventHandler {
 
     @SubscribeEvent
+    public static void onLivingDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            // Vérifier si le joueur a l'effet de Retour dans le Passé
+            if (player.hasEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT)) {
+                net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+
+                // Vérifier si des données de sauvegarde existent
+                if (data.contains("TimeRewindX") && data.contains("TimeRewindY") &&
+                    data.contains("TimeRewindZ") && data.contains("TimeRewindHealth")) {
+
+                    // Annuler la mort
+                    event.setCanceled(true);
+
+                    // Restaurer la santé
+                    float savedHealth = data.getFloat("TimeRewindHealth");
+                    player.setHealth(savedHealth);
+
+                    // Téléporter à la position sauvegardée
+                    double x = data.getDouble("TimeRewindX");
+                    double y = data.getDouble("TimeRewindY");
+                    double z = data.getDouble("TimeRewindZ");
+                    player.teleportTo(x, y, z);
+
+                    // Effets visuels et sonores
+                    if (player.level() instanceof ServerLevel serverLevel) {
+                        serverLevel.sendParticles(ParticleTypes.GLOW,
+                            x, y + 1, z,
+                            100, 0.5, 1.0, 0.5, 0.2);
+                        serverLevel.sendParticles(ParticleTypes.END_ROD,
+                            x, y + 1, z,
+                            50, 0.3, 0.8, 0.3, 0.1);
+                        serverLevel.sendParticles(ParticleTypes.FLASH,
+                            x, y + 1, z,
+                            1, 0, 0, 0, 0);
+
+                        player.level().playSound(null, x, y, z,
+                            SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.5f, 1.2f);
+                    }
+
+                    // Retirer l'effet et nettoyer les données
+                    player.removeEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT);
+                    data.remove("TimeRewindX");
+                    data.remove("TimeRewindY");
+                    data.remove("TimeRewindZ");
+                    data.remove("TimeRewindHealth");
+
+                    // Appliquer un cooldown
+                    SkillData skillData = player.getData(CathayMod.SKILLS);
+                    ResourceLocation effectId = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(CathayMod.PERSONAL_TIME_REWIND_EFFECT.get());
+                    if (effectId != null) {
+                        SkillData newSkillData = skillData.setCooldown(effectId, 1200); // 1 minute
+                        player.setData(CathayMod.SKILLS, newSkillData);
+                        PacketDistributor.sendToPlayer(player, new fr.cathay.mod.network.SyncSkillsPacket(newSkillData));
+                    }
+
+                    player.displayClientMessage(Component.literal("§aRetour dans le passé ! Vous avez échappé à la mort."), true);
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingHurt(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (player.hasEffect(CathayMod.CLOAK_OF_FLAMES_EFFECT)) {
@@ -629,6 +691,40 @@ public class ManaEventHandler {
                             Vec3 pPos = player.getEyePosition().add(particleDir.scale(dist));
                             serverLevel.sendParticles(ParticleTypes.CLOUD, pPos.x, pPos.y, pPos.z, 1, 0.05, 0.05, 0.05, 0.05);
                         }
+                    }
+                }
+            }
+
+            // Gérer le Retour dans le Passé Personnel
+            if (player.hasEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT)) {
+                // Consommer du mana toutes les secondes
+                if (gameTime % 20 == 0) {
+                    float cost = 3.0f; // 3 mana par seconde
+                    if (manaData.mana() >= cost) {
+                        manaData = manaData.subtract(cost);
+                        player.setData(CathayMod.MANA, manaData);
+                        PacketDistributor.sendToPlayer(player, new SyncManaPacket(manaData));
+
+                        // Particules vertes cyan autour du joueur
+                        if (player.level() instanceof ServerLevel serverLevel) {
+                            serverLevel.sendParticles(ParticleTypes.GLOW,
+                                player.getX(), player.getY() + 1.0, player.getZ(),
+                                3, 0.3, 0.5, 0.3, 0.05);
+                            serverLevel.sendParticles(ParticleTypes.END_ROD,
+                                player.getX(), player.getY() + 0.5, player.getZ(),
+                                2, 0.2, 0.3, 0.2, 0.02);
+                        }
+                    } else {
+                        // Plus assez de mana, désactiver l'effet
+                        player.removeEffect(CathayMod.PERSONAL_TIME_REWIND_EFFECT);
+                        player.displayClientMessage(Component.literal("§cPlus assez de mana pour le Retour dans le Passé !"), true);
+
+                        // Nettoyer les données sauvegardées
+                        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+                        data.remove("TimeRewindX");
+                        data.remove("TimeRewindY");
+                        data.remove("TimeRewindZ");
+                        data.remove("TimeRewindHealth");
                     }
                 }
             }

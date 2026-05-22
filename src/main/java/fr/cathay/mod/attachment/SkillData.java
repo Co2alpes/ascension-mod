@@ -55,6 +55,21 @@ public record SkillData(List<ResourceLocation> learnedSkills, Map<Integer, Resou
         return this;
     }
 
+    public SkillData forget(MobEffect effect) {
+        ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(effect);
+        if (id != null && learnedSkills.contains(id)) {
+            List<ResourceLocation> newList = new ArrayList<>(learnedSkills);
+            newList.remove(id);
+
+            // Retirer aussi les bindings associés
+            Map<Integer, ResourceLocation> newBindings = new HashMap<>(bindings);
+            newBindings.entrySet().removeIf(entry -> entry.getValue().equals(id));
+
+            return new SkillData(newList, newBindings, new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, isLightningStrikeActive, lightningStrikeTargetUUID, lightningStrikeTicks, mirrorDimensionEntityUUID);
+        }
+        return this;
+    }
+
     public SkillData setLightningStrikeActive(boolean active) {
         return new SkillData(new ArrayList<>(learnedSkills), new HashMap<>(bindings), new HashMap<>(cooldowns), ticks, isMeditating, isCombatFocusActive, isFlyingSwordActive, channelingSkill, active, active ? lightningStrikeTargetUUID : Optional.empty(), active ? 100 : 0, mirrorDimensionEntityUUID);
     }

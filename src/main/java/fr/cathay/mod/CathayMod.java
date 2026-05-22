@@ -86,6 +86,7 @@ import fr.cathay.mod.network.UseBoundSkillPacket;
 import fr.cathay.mod.network.MeditationPacket;
 import fr.cathay.mod.network.FlyingSwordAttackPacket;
 import fr.cathay.mod.network.UnlockSkillNodePacket;
+import fr.cathay.mod.network.SyncCtrlStatePacket;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -142,6 +143,12 @@ public class CathayMod {
     public static final DeferredHolder<MobEffect, MobEffect> CRIMSON_BANDS_EFFECT = MOB_EFFECTS.register("crimson_bands", fr.cathay.mod.effect.CrimsonBandsEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> MIRROR_DIMENSION_EFFECT = MOB_EFFECTS.register("mirror_dimension", fr.cathay.mod.effect.MirrorDimensionEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> ASTRAL_PROJECTION_EFFECT = MOB_EFFECTS.register("astral_projection", fr.cathay.mod.effect.AstralProjectionEffect::new);
+
+    // Effets d'artefacts
+    public static final DeferredHolder<MobEffect, MobEffect> CLOAK_FLIGHT_EFFECT = MOB_EFFECTS.register("cloak_flight", fr.cathay.mod.effect.CloakFlightEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> TIME_RESTORATION_EFFECT = MOB_EFFECTS.register("time_restoration", fr.cathay.mod.effect.TimeRestorationEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> PERSONAL_TIME_REWIND_EFFECT = MOB_EFFECTS.register("personal_time_rewind", fr.cathay.mod.effect.PersonalTimeRewindEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> TEMPORAL_MANIPULATION_EFFECT = MOB_EFFECTS.register("temporal_manipulation", fr.cathay.mod.effect.TemporalManipulationEffect::new);
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
 
@@ -215,6 +222,10 @@ public class CathayMod {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.MirrorDimensionEntity>> MIRROR_DIMENSION_ENTITY = ENTITY_TYPES.register("mirror_dimension",
             () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.MirrorDimensionEntity>of(fr.cathay.mod.entity.MirrorDimensionEntity::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(1.0F, 1.0F).clientTrackingRange(128).updateInterval(2).build("mirror_dimension"));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.TimeRestorationZoneEntity>> TIME_RESTORATION_ZONE_ENTITY = ENTITY_TYPES.register("time_restoration_zone",
+            () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.TimeRestorationZoneEntity>of(fr.cathay.mod.entity.TimeRestorationZoneEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.0F, 1.0F).clientTrackingRange(128).updateInterval(2).build("time_restoration_zone"));
 
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<fr.cathay.mod.entity.AstralBodyEntity>> ASTRAL_BODY_ENTITY = ENTITY_TYPES.register("astral_body",
             () -> net.minecraft.world.entity.EntityType.Builder.<fr.cathay.mod.entity.AstralBodyEntity>of(fr.cathay.mod.entity.AstralBodyEntity::new, net.minecraft.world.entity.MobCategory.MISC)
@@ -301,6 +312,13 @@ public class CathayMod {
             () -> new ArmorItem(ArmorMaterials.DIAMOND, ArmorItem.Type.CHESTPLATE, new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(33))));
     public static final DeferredItem<ArmorItem> CATHAY_LEGGINGS = ITEMS.register("cathay_leggings",
             () -> new ArmorItem(ArmorMaterials.DIAMOND, ArmorItem.Type.LEGGINGS, new Item.Properties().durability(ArmorItem.Type.LEGGINGS.getDurability(33))));
+    // Artefacts
+    public static final DeferredItem<fr.cathay.mod.item.CloakOfLevitationItem> CLOAK_OF_LEVITATION = ITEMS.register("cloak_of_levitation",
+            () -> new fr.cathay.mod.item.CloakOfLevitationItem(new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(5))));
+
+    public static final DeferredItem<fr.cathay.mod.item.EyeOfAgamottoItem> EYE_OF_AGAMOTTO = ITEMS.register("eye_of_agamotto",
+            () -> new fr.cathay.mod.item.EyeOfAgamottoItem(new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(37))));
+
     public static final DeferredItem<ArmorItem> CATHAY_BOOTS = ITEMS.register("cathay_boots",
             () -> new ArmorItem(ArmorMaterials.DIAMOND, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(33))));
 
@@ -390,6 +408,8 @@ public class CathayMod {
                 output.accept(CATHAY_CHESTPLATE.get());
                 output.accept(CATHAY_LEGGINGS.get());
                 output.accept(CATHAY_BOOTS.get());
+                output.accept(CLOAK_OF_LEVITATION.get());
+                output.accept(EYE_OF_AGAMOTTO.get());
                 output.accept(STRENGTH_SKILL_BOOK.get());
                 output.accept(SPEED_SKILL_BOOK.get());
                 output.accept(BLINK_STRIKE_SKILL_BOOK.get());
@@ -476,12 +496,16 @@ public class CathayMod {
         registrar.playToServer(fr.cathay.mod.network.FlyingSwordAttackPacket.TYPE, fr.cathay.mod.network.FlyingSwordAttackPacket.STREAM_CODEC, fr.cathay.mod.network.FlyingSwordAttackPacket::handle);
         registrar.playToServer(fr.cathay.mod.network.MeditationPacket.TYPE, fr.cathay.mod.network.MeditationPacket.STREAM_CODEC, fr.cathay.mod.network.MeditationPacket::handle);
         registrar.playToServer(fr.cathay.mod.network.SkillChannelingPacket.TYPE, fr.cathay.mod.network.SkillChannelingPacket.STREAM_CODEC, fr.cathay.mod.network.SkillChannelingPacket::handle);
+        registrar.playToServer(SyncCtrlStatePacket.TYPE, SyncCtrlStatePacket.STREAM_CODEC, SyncCtrlStatePacket::handle);
         registrar.playToClient(SyncSkillsPacket.TYPE, SyncSkillsPacket.STREAM_CODEC, SyncSkillsPacket::handle);
         registrar.playToClient(SyncManaPacket.TYPE, SyncManaPacket.STREAM_CODEC, SyncManaPacket::handle);
         
         // Nouveaux paquets pour l'arbre de compétences
         registrar.playToClient(fr.cathay.mod.network.SyncSkillTreePacket.TYPE, fr.cathay.mod.network.SyncSkillTreePacket.STREAM_CODEC, fr.cathay.mod.network.SyncSkillTreePacket::handle);
         registrar.playToServer(fr.cathay.mod.network.UnlockSkillNodePacket.TYPE, fr.cathay.mod.network.UnlockSkillNodePacket.STREAM_CODEC, fr.cathay.mod.network.UnlockSkillNodePacket::handle);
+
+        // Packet pour les artefacts
+        registrar.playToServer(fr.cathay.mod.network.ToggleArtifactPacket.TYPE, fr.cathay.mod.network.ToggleArtifactPacket.STREAM_CODEC, fr.cathay.mod.network.ToggleArtifactPacket::handle);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -577,6 +601,7 @@ public class CathayMod {
         @SubscribeEvent
         static void onEntityAttributeCreation(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
             event.put(CLONE_ENTITY.get(), fr.cathay.mod.entity.CloneEntity.createAttributes().build());
+            event.put(ASTRAL_BODY_ENTITY.get(), fr.cathay.mod.entity.AstralBodyEntity.createAttributes().build());
         }
     }
 
@@ -605,6 +630,7 @@ public class CathayMod {
             event.registerEntityRenderer(CRIMSON_BANDS_ENTITY.get(), fr.cathay.mod.client.renderer.CrimsonBandsRenderer::new);
             event.registerEntityRenderer(MIRROR_DIMENSION_ENTITY.get(), fr.cathay.mod.client.renderer.MirrorDimensionRenderer::new);
             event.registerEntityRenderer(ASTRAL_BODY_ENTITY.get(), fr.cathay.mod.client.renderer.AstralBodyRenderer::new);
+            event.registerEntityRenderer(TIME_RESTORATION_ZONE_ENTITY.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         }
 
         @SubscribeEvent
